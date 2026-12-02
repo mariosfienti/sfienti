@@ -1,0 +1,113 @@
+# Guida all'avvio
+
+Da zero a un'app funzionante, in ordine. Tempo stimato: circa un'ora.
+
+Le chiavi segrete vanno solo nei file `.env.local` o nelle impostazioni di Coolify. Non vanno mai in chat né nel repository.
+
+---
+
+## 1. Supabase (circa 15 minuti)
+
+1. Su supabase.com crea una **nuova organizzazione con piano Free**, separata da quella di TrustEU, e dentro un nuovo progetto. Regione consigliata: Europa (Francoforte). Costa uguale e risponde più in fretta.
+2. **SQL Editor:** incolla ed esegui, uno alla volta e in ordine, i file in `supabase/migrations/`:
+   `0001_init.sql`, poi `0002_auto_reply.sql`, poi `0003_whatsapp_accounts.sql`.
+3. **Authentication → URL Configuration**
+   - *Site URL*: `http://localhost:3001`. Quando pubblichi diventa il dominio vero.
+   - *Redirect URLs*: aggiungi `http://localhost:3001/auth/callback` e `https://<tuo-dominio>/auth/callback`.
+4. **Authentication → Emails → SMTP Settings**: attiva Custom SMTP con Brevo.
+   - Host `smtp-relay.brevo.com`, porta `587`.
+   - Utente: il login SMTP di Brevo. Password: una **chiave SMTP** (Brevo → SMTP & API → SMTP).
+   - Mittente: un indirizzo di un dominio verificato su Brevo, es. `no-reply@sfienti.it`.
+5. **Authentication → Emails → Templates → Magic Link**: oggetto `Il tuo link per entrare`, corpo:
+   ```html
+   <h2>Ciao!</h2>
+   <p>Clicca qui sotto per entrare. Il link vale per un'ora e funziona una volta sola.</p>
+   <p><a href="{{ .ConfirmationURL }}">Entra</a></p>
+   <p>Se non hai chiesto tu di entrare, ignora questa email.</p>
+   ```
+6. **Project Settings → API**: ti servono *Project URL*, la chiave *anon* (pubblica) e la chiave *service_role* (segreta).
+
+## 2. Claude (circa 5 minuti)
+
+1. Su console.anthropic.com crea una chiave API.
+2. In *Billing* carica 10 $: bastano per settimane di prove.
+
+## 3. Prova in locale (circa 15 minuti)
+
+Serve Node 22. Se non ce l'hai sul computer, salta al punto 4 e prova direttamente online.
+
+```bash
+cd agenti
+npm install
+cp .env.example .env.local
+```
+
+In `.env.local` per le prove bastano queste righe, le altre si possono lasciare vuote:
+
+```
+NEXT_PUBLIC_SITE_URL=http://localhost:3001
+NEXT_PUBLIC_SUPABASE_URL=...
+NEXT_PUBLIC_SUPABASE_ANON_KEY=...
+SUPABASE_SERVICE_ROLE_KEY=...
+ANTHROPIC_API_KEY=...
+WHATSAPP_APP_SECRET=una-stringa-qualsiasi-per-le-prove
+```
+
+Poi `npm run dev` e apri http://localhost:3001.
+
+1. **Accedi** con la tua email. Arriva il link: aprilo dallo stesso browser.
+2. **Onboarding:** rispondi alle domande come se fossi un'attività vera, es. un serramentista. Più è realistico, più la prova è utile.
+3. **Prepara l'attività di prova**: nell'SQL Editor di Supabase esegui
+   ```sql
+   -- id della tua attività
+   select id, name from businesses;
+
+   -- crediti, piano finto (per i follow-up) e numero WhatsApp finto (per il simulatore)
+   select grant_credits('<id>', 100, 'test');
+   update businesses set plan = 'monthly', whatsapp_phone_number_id = 'TEST' where id = '<id>';
+   ```
+4. **Chat con il Manager** in dashboard. Prova con:
+   - "Fammi un piano per le prossime 4 settimane"
+   - "Aggiungi Mario Rossi, 333 1234567, vuole 6 finestre in PVC, ricontattalo venerdì"
+   - "Chi devo ricontattare?"
+5. **Simula un cliente WhatsApp** da un secondo terminale:
+   ```bash
+   npm run simula -- "Buongiorno, quanto costa una finestra in PVC?"
+   npm run simula -- "Sono a Perugia, ne servono 4" --da 393331112222 --nome "Lucia Verdi"
+   ```
+   Con la risposta automatica spenta, la risposta dell'agente compare in dashboard tra le azioni da approvare. Il contatto compare in **Contatti**, con la conversazione nella sua scheda. Approvare l'invio darà errore, perché il numero è finto: è normale.
+6. **Profilo:** cambia un prezzo o aggiungi una regola, poi rimanda un messaggio simulato e verifica che l'agente ne tenga conto.
+
+## 4. Pubblicazione su Coolify (circa 20 minuti)
+
+1. **Nuova risorsa** → repository GitHub `mariosfienti/sfienti`, branch con questo codice.
+   - *Build pack*: Dockerfile
+   - *Base directory*: `/agenti`
+   - *Porta*: `3000`
+   - *Dominio*: es. `https://app.sfienti.it`
+2. **Variabili d'ambiente**: le stesse di `.env.local`, con `NEXT_PUBLIC_SITE_URL` impostato sul dominio vero. Le variabili che iniziano con `NEXT_PUBLIC_` vanno segnate come **Build Variable**, perché Next le inserisce nell'app durante la build.
+3. Aggiungi anche `CRON_SECRET`, generato con `openssl rand -hex 32`.
+4. **Deploy.** Poi in Supabase aggiorna *Site URL* con il dominio vero.
+5. **Follow-up ogni mattina**: in Coolify, *Scheduled Tasks* della risorsa, alle `30 8 * * *`:
+   ```
+   wget -qO- --header="Authorization: Bearer $CRON_SECRET" --post-data="" http://localhost:3000/api/cron/follow-ups
+   ```
+6. Il simulatore funziona anche contro il sito online:
+   `npm run simula -- "Ciao" --url https://app.sfienti.it/api/webhooks/whatsapp`
+   Il `WHATSAPP_APP_SECRET` nel tuo `.env.local` deve essere uguale a quello su Coolify.
+
+## 5. Cosa controllare
+
+- [ ] Arriva l'email di login (se no: impostazioni SMTP di Brevo e cartella spam).
+- [ ] L'onboarding crea l'attività e porta alla dashboard.
+- [ ] Il Manager risponde e il saldo crediti scende di 1 a messaggio.
+- [ ] Un contatto aggiunto dal Manager compare in Contatti.
+- [ ] Il messaggio simulato crea contatto, conversazione e azione da approvare.
+- [ ] "No" su un'azione la toglie dalla lista.
+- [ ] Dopo una modifica al Profilo l'agente usa le informazioni nuove.
+
+Se qualcosa non va, copia l'errore che vedi (pagina o log di Coolify) e mandamelo.
+
+## Dopo, con la Partita IVA
+
+Verifica dell'azienda su Meta, app come Tech Provider, configurazione dell'Embedded Signup e modello WhatsApp per i follow-up (vedi README, punto 4). Da lì i clienti collegano il loro numero vero con il pulsante in dashboard.

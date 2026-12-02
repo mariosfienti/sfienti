@@ -2,6 +2,8 @@
 
 Piattaforma SaaS per piccole attività: un **Manager** IA coordina un team di agenti (WhatsApp, CRM, contenuti, ads). Il titolare parla con il Manager in chat e approva con **"Sì, fallo"** tutto ciò che contatta clienti o spende soldi.
 
+**Per partire: segui [AVVIO.md](AVVIO.md)**, la guida passo passo da zero all'app online.
+
 Progetto indipendente dal sito personale nella cartella principale: ha `package.json`, build e deploy propri.
 
 ## Stack
@@ -58,7 +60,8 @@ lib/
   channels/whatsapp.ts
   billing/stripe.ts
   credits.ts
-supabase/migrations/0001_init.sql
+scripts/simula-whatsapp.mjs    simula un messaggio WhatsApp in arrivo (npm run simula)
+supabase/migrations/
 ```
 
 ## Avvio in locale
