@@ -24,7 +24,7 @@ Titolare ──chat──▶ /api/chat ──▶ Manager (Claude + strumenti)
 Dashboard "Sì, fallo" ─▶ executeAction ─▶ WhatsApp / social / ads
 
 Cliente ──WhatsApp──▶ /api/webhooks/whatsapp ──▶ agente "customer"
-                         ├─ autoReply attivo → risponde subito
+                         ├─ risposta automatica attiva → risponde subito
                          └─ altrimenti → risposta da approvare
 ```
 
@@ -40,7 +40,8 @@ app/
   page.tsx                     landing
   auth/login, auth/callback    login con link via email
   onboarding/                  10 domande → profilo dell'attività
-  dashboard/                   azioni da approvare, team, chat
+  dashboard/                   risposta automatica, azioni da approvare, team, chat
+  crm/                         lista contatti e scheda con la conversazione
   api/chat                     chat con il Manager
   api/webhooks/whatsapp        messaggi in arrivo da Meta
   api/webhooks/stripe          piano e crediti
@@ -64,7 +65,7 @@ cp .env.example .env.local      # compila le variabili
 npm run dev                     # http://localhost:3001
 ```
 
-1. **Supabase**: crea un progetto ed esegui `supabase/migrations/0001_init.sql` (SQL editor oppure `supabase db push`). In *Authentication → URL configuration* aggiungi `http://localhost:3001/auth/callback`.
+1. **Supabase**: crea un progetto ed esegui in ordine i file in `supabase/migrations/` (SQL editor oppure `supabase db push`). In *Authentication → URL configuration* aggiungi `http://localhost:3001/auth/callback`.
 2. **Claude**: metti `ANTHROPIC_API_KEY`.
 3. **Crediti di prova**: per provare la chat senza Stripe, dall'SQL editor:
    `select grant_credits('<id attività>', 100, 'test');`
@@ -78,8 +79,8 @@ npm run dev                     # http://localhost:3001
 - [x] CRM base + approvazioni + crediti
 - [x] Agente WhatsApp (solo testo)
 - [x] Abbonamenti Stripe
-- [ ] Interruttore "risposta automatica" in dashboard (`profile.autoReply`)
-- [ ] Pagina CRM (lista contatti, fasi, follow-up)
+- [x] Interruttore "risposta automatica" in dashboard
+- [x] Pagina CRM: lista con fasi, ricerca, "da ricontattare", scheda contatto con conversazione
 - [ ] Job pianificato: follow-up scaduti → azioni proposte; ricarica mensile del piano annuale
 - [ ] Coda con retry per i webhook (es. Inngest)
 

@@ -70,8 +70,10 @@ export async function runAgent(opts: {
   mode: Mode;
   text: string;
   customerPhone?: string;
+  /** false = non salvare la risposta nello storico: la salva chi la invia davvero. */
+  persistReply?: boolean;
 }): Promise<string> {
-  const { businessId, conversationId, mode, text, customerPhone } = opts;
+  const { businessId, conversationId, mode, text, customerPhone, persistReply = true } = opts;
   const db = createAdminClient();
 
   const cfg = CONFIG[mode];
@@ -128,7 +130,7 @@ export async function runAgent(opts: {
       .trim();
   }
 
-  if (reply) {
+  if (reply && persistReply) {
     await db.from("messages").insert({ conversation_id: conversationId, role: "assistant", content: reply });
   }
   return reply;

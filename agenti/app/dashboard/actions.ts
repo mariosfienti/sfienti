@@ -32,3 +32,15 @@ export async function decideAction(formData: FormData) {
   }
   revalidatePath("/dashboard");
 }
+
+/** Accende o spegne la risposta automatica su WhatsApp. */
+export async function setAutoReply(formData: FormData) {
+  const { supabase, business } = await getSession();
+  if (!business) throw new Error("Non autorizzato");
+  const { error } = await supabase
+    .from("businesses")
+    .update({ auto_reply: formData.get("value") === "on" })
+    .eq("id", business.id);
+  if (error) throw error;
+  revalidatePath("/dashboard");
+}

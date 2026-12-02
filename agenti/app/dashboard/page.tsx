@@ -2,7 +2,8 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/supabase/server";
 import { AGENTS } from "@/lib/agent/catalog";
 import Chat from "@/components/Chat";
-import { decideAction } from "./actions";
+import Nav from "@/components/Nav";
+import { decideAction, setAutoReply } from "./actions";
 
 export default async function Dashboard() {
   const { supabase, user, business } = await getSession();
@@ -16,7 +17,9 @@ export default async function Dashboard() {
   ]);
 
   return (
-    <main className="mx-auto grid max-w-6xl gap-8 px-4 py-10 lg:grid-cols-[1fr_380px]">
+    <>
+    <Nav current="/dashboard" />
+    <main className="mx-auto grid max-w-6xl gap-8 px-4 py-6 lg:grid-cols-[1fr_380px]">
       <section>
         <header className="flex flex-wrap items-baseline justify-between gap-2">
           <h1 className="text-2xl font-bold">{business.name}</h1>
@@ -32,6 +35,26 @@ export default async function Dashboard() {
             <button name="plan" value="yearly" className="rounded-lg border px-3 py-1 text-sm">799 €/anno</button>
           </form>
         )}
+
+        <form action={setAutoReply} className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-neutral-200 p-4 dark:border-neutral-800">
+          <div>
+            <div className="font-medium">Risposta automatica su WhatsApp</div>
+            <p className="text-sm text-neutral-500">
+              {business.auto_reply
+                ? "Attiva: l'agente risponde subito ai clienti."
+                : "Spenta: ogni risposta dell'agente aspetta il tuo ok qui sotto."}
+            </p>
+          </div>
+          <input type="hidden" name="value" value={business.auto_reply ? "off" : "on"} />
+          <button
+            role="switch"
+            aria-checked={!!business.auto_reply}
+            aria-label="Risposta automatica su WhatsApp"
+            className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${business.auto_reply ? "bg-green-600" : "bg-neutral-300 dark:bg-neutral-700"}`}
+          >
+            <span className={`absolute top-1 h-5 w-5 rounded-full bg-white transition-all ${business.auto_reply ? "left-6" : "left-1"}`} />
+          </button>
+        </form>
 
         <h2 className="mt-8 font-semibold">Da approvare</h2>
         <ul className="mt-3 space-y-3">
@@ -70,5 +93,6 @@ export default async function Dashboard() {
         <Chat />
       </aside>
     </main>
+    </>
   );
 }

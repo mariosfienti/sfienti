@@ -2,6 +2,7 @@ import { after, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { parseIncoming, sendText, verifySignature } from "@/lib/channels/whatsapp";
 import { runAgent } from "@/lib/agent/orchestrator";
+import { recordOutgoingWhatsapp } from "@/lib/agent/actions";
 
 export const maxDuration = 120;
 
@@ -28,18 +29,23 @@ export async function POST(request: Request) {
       try {
         const { data: business } = await db
           .from("businesses")
-          .select("id, profile")
+          .select("id, auto_reply")
           .eq("whatsapp_phone_number_id", msg.phoneNumberId)
           .maybeSingle();
         if (!business) continue;
 
-        const { data: contact } = await db
+        // Crea il contatto solo se è nuovo: non sovrascrive nome e note scritti dal titolare nel CRM.
+        await db
           .from("contacts")
           .upsert(
             { business_id: business.id, phone: msg.from, name: msg.name, source: "whatsapp" },
-            { onConflict: "business_id,phone", ignoreDuplicates: false },
-          )
+            { onConflict: "business_id,phone", ignoreDuplicates: true },
+          );
+        const { data: contact } = await db
+          .from("contacts")
           .select("id")
+          .eq("business_id", business.id)
+          .eq("phone", msg.from)
           .single();
 
         const { data: conv } = await db
@@ -58,12 +64,14 @@ export async function POST(request: Request) {
           mode: "customer",
           text: msg.text,
           customerPhone: msg.from,
+          persistReply: false,
         });
         if (!reply) continue;
 
         // Risposta automatica se il titolare l'ha attivata, altrimenti finisce tra le azioni da approvare.
-        if (business.profile?.autoReply === true) {
+        if (business.auto_reply) {
           await sendText(msg.phoneNumberId, msg.from, reply);
+          await recordOutgoingWhatsapp(business.id, msg.from, reply);
         } else {
           await db.from("pending_actions").insert({
             business_id: business.id,
