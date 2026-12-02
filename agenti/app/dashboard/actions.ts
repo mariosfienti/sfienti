@@ -1,0 +1,34 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { getSession } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { executeAction } from "@/lib/agent/actions";
+
+/** "Sì, fallo" o "No": registra la decisione e, se approvata, esegue l'azione. */
+export async function decideAction(formData: FormData) {
+  const id = String(formData.get("id"));
+  const approve = formData.get("decision") === "approve";
+  const { business } = await getSession();
+  if (!business) throw new Error("Non autorizzato");
+
+  const db = createAdminClient();
+  const { data, error } = await db
+    .from("pending_actions")
+    .update({ status: approve ? "approved" : "rejected", decided_at: new Date().toISOString() })
+    .eq("id", id)
+    .eq("business_id", business.id) // l'azione deve appartenere alla tua attività
+    .eq("status", "pending")
+    .select("id")
+    .maybeSingle();
+  if (error) throw error;
+
+  if (data && approve) {
+    try {
+      await executeAction(id);
+    } catch {
+      // l'errore è già salvato nell'azione (status 'failed') e si vede in dashboard
+    }
+  }
+  revalidatePath("/dashboard");
+}

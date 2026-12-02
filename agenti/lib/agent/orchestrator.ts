@@ -1,0 +1,111 @@
+import Anthropic from "@anthropic-ai/sdk";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { spendCredits } from "@/lib/credits";
+import { AGENTS } from "./catalog";
+import { buildTools } from "./tools";
+
+const client = new Anthropic();
+const MODEL = process.env.AGENT_MODEL ?? "claude-opus-5-5";
+const HISTORY_LIMIT = 40;
+
+type Mode = "manager" | "customer";
+
+// Prompt di sistema stabili (senza date o id), così la cache dei prompt funziona.
+const TEAM = AGENTS.map((a) => `- ${a.id} (${a.department}): ${a.description}${a.ready ? "" : " [non ancora attivo]"}`).join("\n");
+
+const SYSTEM: Record<Mode, string> = {
+  manager: `Sei il Manager, il coordinatore di un team di agenti IA di marketing e vendita al servizio di una piccola attività italiana.
+Parli con il titolare in italiano, in modo diretto e concreto, con frasi brevi.
+
+Il tuo team:
+${TEAM}
+
+Come lavori:
+- Prima di proporre qualcosa leggi il profilo dell'attività con get_business_profile.
+- Lavori in autonomia su ciò che non ha effetti esterni: aggiornare il CRM, salvare bozze, fare piani.
+- Tutto ciò che contatta clienti, pubblica o spende soldi lo proponi con propose_action: il titolare lo approva con "sì, fallo". Non dire mai che una di queste azioni è già stata fatta.
+- Se un agente è "non ancora attivo", dillo e proponi l'alternativa più vicina.
+- Chiudi ogni risposta con al massimo una domanda o una proposta chiara.`,
+
+  customer: `Rispondi su WhatsApp ai clienti di un'attività italiana, per conto dell'attività.
+- Leggi prima il profilo con get_business_profile e usa solo informazioni presenti lì: non inventare prezzi, disponibilità o promesse.
+- Tono cordiale e professionale, messaggi brevi come in chat, al massimo 3-4 frasi.
+- Obiettivo: capire il bisogno (cosa, dove, quando, budget indicativo) e portare a un appuntamento o a un preventivo.
+- Salva quello che capisci con upsert_contact (il telefono del cliente è nel primo messaggio di sistema).
+- Se il cliente chiede qualcosa che non sai, digli che lo fai ricontattare e proponi un follow-up con propose_action.
+- Il tuo testo finale è esattamente il messaggio che verrà inviato al cliente.`,
+};
+
+/**
+ * Esegue un turno dell'agente su una conversazione e restituisce il testo di risposta.
+ * Usa il tool runner dell'SDK: il ciclo strumento → risultato → modello è gestito dall'SDK.
+ */
+export async function runAgent(opts: {
+  businessId: string;
+  conversationId: string;
+  mode: Mode;
+  text: string;
+  customerPhone?: string;
+}): Promise<string> {
+  const { businessId, conversationId, mode, text, customerPhone } = opts;
+  const db = createAdminClient();
+
+  await spendCredits(businessId, "llm_turn", conversationId);
+
+  // Storico (solo testo): il ruolo "customer" diventa "user", "business"/"assistant" diventa "assistant".
+  const { data: rows, error } = await db
+    .from("messages")
+    .select("role, content")
+    .eq("conversation_id", conversationId)
+    .order("created_at", { ascending: false })
+    .limit(HISTORY_LIMIT);
+  if (error) throw error;
+
+  const history: Anthropic.Beta.BetaMessageParam[] = (rows ?? [])
+    .reverse()
+    .map((r) => ({
+      role: r.role === "user" || r.role === "customer" ? ("user" as const) : ("assistant" as const),
+      content: typeof r.content === "string" ? r.content : String(r.content?.text ?? ""),
+    }));
+  // Il primo messaggio verso l'API deve essere dell'utente.
+  while (history.length && history[0].role !== "user") history.shift();
+
+  const incomingRole = mode === "manager" ? "user" : "customer";
+  await db.from("messages").insert({ conversation_id: conversationId, role: incomingRole, content: text });
+
+  const userText = customerPhone ? `[telefono cliente: ${customerPhone}]\n${text}` : text;
+  const tools = buildTools(businessId)[mode];
+
+  const final = await client.beta.messages
+    .toolRunner({
+      model: MODEL,
+      max_tokens: 16000,
+      max_iterations: 8,
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default",
+      output_config: { effort: mode === "customer" ? "low" : "medium" },
+      system: [{ type: "text", text: SYSTEM[mode], cache_control: { type: "ephemeral" } }],
+      tools,
+      messages: [...history, { role: "user", content: userText }],
+    })
+    .runUntilDone();
+
+  let reply: string;
+  if (final.stop_reason === "refusal") {
+    reply =
+      mode === "customer"
+        ? "Grazie del messaggio! Ti ricontattiamo al più presto."
+        : "Non posso aiutarti con questa richiesta.";
+  } else {
+    reply = final.content
+      .filter((b): b is Anthropic.Beta.BetaTextBlock => b.type === "text")
+      .map((b) => b.text)
+      .join("\n")
+      .trim();
+  }
+
+  if (reply) {
+    await db.from("messages").insert({ conversation_id: conversationId, role: "assistant", content: reply });
+  }
+  return reply;
+}
