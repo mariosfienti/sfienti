@@ -2,7 +2,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 /** Listino crediti per azione (stessa logica a consumo del modello analizzato). */
 export const CREDIT_COST = {
-  llm_turn: 0.1,        // un messaggio o una email
+  customer_turn: 0.1,   // una risposta a un cliente (Haiku, costo ~0,003 €)
+  manager_turn: 1,      // un messaggio al Manager (Sonnet, costo ~0,02–0,05 €)
   image: 5,
   video_15s: 100,
   article: 2,

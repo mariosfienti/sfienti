@@ -92,7 +92,7 @@ create table credit_ledger (
   id          bigint generated always as identity primary key,
   business_id uuid not null references businesses(id) on delete cascade,
   delta       numeric(12,2) not null,        -- positivo = ricarica, negativo = consumo
-  reason      text not null,                 -- es. 'llm_turn', 'image', 'monthly_grant'
+  reason      text not null,                 -- es. 'customer_turn', 'manager_turn', 'image', 'plan_grant'
   ref         text,
   created_at  timestamptz not null default now()
 );

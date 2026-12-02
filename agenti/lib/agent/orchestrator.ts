@@ -1,14 +1,38 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { spendCredits } from "@/lib/credits";
+import { spendCredits, type CreditReason } from "@/lib/credits";
 import { AGENTS } from "./catalog";
 import { buildTools } from "./tools";
 
 const client = new Anthropic();
-const MODEL = process.env.AGENT_MODEL ?? "claude-opus-5-5";
 const HISTORY_LIMIT = 40;
 
 type Mode = "manager" | "customer";
+
+/**
+ * Un modello per ruolo:
+ * - Manager → Sonnet 5.5: ragiona, pianifica e usa più strumenti per turno.
+ * - Risposte ai clienti → Haiku 5.5: messaggi brevi, molto volume, costo minimo.
+ */
+const CONFIG: Record<Mode, { model: string; effort: "low" | "medium"; credit: CreditReason }> = {
+  manager: {
+    model: process.env.AGENT_MODEL_MANAGER ?? "claude-sonnet-5-5",
+    effort: "medium",
+    credit: "manager_turn",
+  },
+  customer: {
+    model: process.env.AGENT_MODEL_CUSTOMER ?? "claude-haiku-5-5",
+    effort: "low",
+    credit: "customer_turn",
+  },
+};
+
+// Se il modello rifiuta una richiesta, il server la ripete su un modello alternativo.
+// Haiku 5.5 non supporta questo meccanismo: per lui c'è il messaggio di cortesia più sotto.
+const withFallback = (model: string) =>
+  model.startsWith("claude-haiku")
+    ? {}
+    : { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const };
 
 // Prompt di sistema stabili (senza date o id), così la cache dei prompt funziona.
 const TEAM = AGENTS.map((a) => `- ${a.id} (${a.department}): ${a.description}${a.ready ? "" : " [non ancora attivo]"}`).join("\n");
@@ -50,7 +74,8 @@ export async function runAgent(opts: {
   const { businessId, conversationId, mode, text, customerPhone } = opts;
   const db = createAdminClient();
 
-  await spendCredits(businessId, "llm_turn", conversationId);
+  const cfg = CONFIG[mode];
+  await spendCredits(businessId, cfg.credit, conversationId);
 
   // Storico (solo testo): il ruolo "customer" diventa "user", "business"/"assistant" diventa "assistant".
   const { data: rows, error } = await db
@@ -78,12 +103,11 @@ export async function runAgent(opts: {
 
   const final = await client.beta.messages
     .toolRunner({
-      model: MODEL,
+      model: cfg.model,
       max_tokens: 16000,
       max_iterations: 8,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      output_config: { effort: mode === "customer" ? "low" : "medium" },
+      ...withFallback(cfg.model),
+      output_config: { effort: cfg.effort },
       system: [{ type: "text", text: SYSTEM[mode], cache_control: { type: "ephemeral" } }],
       tools,
       messages: [...history, { role: "user", content: userText }],

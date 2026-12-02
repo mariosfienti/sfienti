@@ -10,7 +10,7 @@ Progetto indipendente dal sito personale nella cartella principale: ha `package.
 |---|---|
 | Web app | Next.js 16 (App Router), TypeScript, Tailwind |
 | Database, login, storage | Supabase (Postgres + RLS, login con link via email) |
-| Agenti | Claude API (`@anthropic-ai/sdk`, tool runner) |
+| Agenti | Claude API (`@anthropic-ai/sdk`, tool runner): Sonnet 5.5 per il Manager, Haiku 5.5 per le risposte ai clienti |
 | Messaggi | WhatsApp Cloud API (Meta) |
 | Pagamenti | Stripe (abbonamenti) + crediti a consumo in Postgres |
 | Deploy | Dockerfile (Coolify), come il sito |
@@ -30,7 +30,7 @@ Cliente ──WhatsApp──▶ /api/webhooks/whatsapp ──▶ agente "custome
 
 - **Strumenti** (`lib/agent/tools.ts`): leggere il profilo, cercare e aggiornare i contatti e salvare bozze agiscono subito. Inviare messaggi, pubblicare, lanciare campagne e mandare email creano solo una `pending_action`.
 - **Sicurezza multi-cliente**: il `businessId` entra negli strumenti dal server, mai dal modello. Le RLS isolano i dati per attività. Piano e crediti li modifica solo il server.
-- **Crediti** (`lib/credits.ts`): ogni turno dell'agente scala 0,1 crediti in modo atomico (funzione `spend_credits`). Ogni fattura Stripe pagata ricarica 1.000 crediti.
+- **Crediti** (`lib/credits.ts`): una risposta a un cliente scala 0,1 crediti, un messaggio al Manager 1 credito, in modo atomico (funzione `spend_credits`). I prezzi coprono il costo dell'IA: ~0,003 € e ~0,02–0,05 € a turno, contro ~0,01 € e ~0,10 € incassati. Ogni fattura Stripe pagata ricarica 1.000 crediti.
 - **Team** (`lib/agent/catalog.ts`): 30 agenti in 5 reparti. Quelli segnati `ready: false` sono il lavoro da fare.
 
 ## Struttura
