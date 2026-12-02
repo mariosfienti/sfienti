@@ -32,6 +32,7 @@ Cliente ──WhatsApp──▶ /api/webhooks/whatsapp ──▶ agente "custome
 - **Sicurezza multi-cliente**: il `businessId` entra negli strumenti dal server, mai dal modello. Le RLS isolano i dati per attività. Piano e crediti li modifica solo il server.
 - **Crediti** (`lib/credits.ts`): una risposta a un cliente scala 0,1 crediti, un messaggio al Manager 1 credito, in modo atomico (funzione `spend_credits`). I prezzi coprono il costo dell'IA: ~0,003 € e ~0,02–0,05 € a turno, contro ~0,01 € e ~0,10 € incassati. Ogni fattura Stripe pagata ricarica 1.000 crediti.
 - **Follow-up** (`lib/agent/followups.ts`): ogni mattina, per ogni contatto con la data di ricontatto scaduta, il sistema prepara un messaggio da approvare. Se il cliente ha scritto nelle ultime 24 ore il testo lo scrive l'agente (Haiku); altrimenti si usa il modello approvato da Meta, come impone WhatsApp. Al massimo 20 per attività al giorno, nessun doppione, e se il cliente scrive prima dell'approvazione il follow-up si annulla. Dopo l'invio o il rifiuto la data di ricontatto si azzera. La data la mettono il titolare nel CRM o gli agenti quando il cliente chiede di risentirsi.
+- **WhatsApp per cliente** (`lib/channels/whatsapp-accounts.ts`): il cliente autorizza l'app della piattaforma sul proprio account WhatsApp Business. Il server scambia il codice con un token, controlla che il numero appartenga all'account, iscrive l'app ai webhook, registra il numero sulla Cloud API e salva token e PIN cifrati (AES-256-GCM). Un numero può appartenere a una sola attività. È supportata anche la *coexistence*, cioè lo stesso numero usato anche nell'app WhatsApp Business sul telefono.
 - **Team** (`lib/agent/catalog.ts`): 30 agenti in 5 reparti. Quelli segnati `ready: false` sono il lavoro da fare.
 
 ## Struttura
@@ -47,6 +48,7 @@ app/
   api/webhooks/whatsapp        messaggi in arrivo da Meta
   api/webhooks/stripe          piano e crediti
   api/cron/follow-ups          giro giornaliero dei ricontatti
+  api/whatsapp/connect         collegamento del numero WhatsApp del cliente
   api/billing/checkout         avvio abbonamento
 components/Chat.tsx
 lib/
@@ -72,7 +74,9 @@ npm run dev                     # http://localhost:3001
 3. **Crediti di prova**: per provare la chat senza Stripe, dall'SQL editor:
    `select grant_credits('<id attività>', 100, 'test');`
    Per provare anche i follow-up, che girano solo per le attività con un piano: `update businesses set plan = 'monthly' where id = '<id attività>';`
-4. **WhatsApp** (facoltativo): su Meta for Developers crea un'app WhatsApp e imposta il webhook su `https://<dominio>/api/webhooks/whatsapp` con `WHATSAPP_VERIFY_TOKEN`. Poi salva il `phone_number_id` nella colonna `businesses.whatsapp_phone_number_id`.
+4. **WhatsApp** (facoltativo). Ogni cliente collega **il proprio numero** dalla dashboard (pulsante "Collega WhatsApp", Embedded Signup di Meta). La piattaforma ha una sola app Meta.
+   - **Sviluppo, senza Partita IVA:** crea un'app su Meta for Developers, aggiungi il prodotto WhatsApp e usa il numero di test. Metti `WHATSAPP_ACCESS_TOKEN` (token temporaneo dalla pagina API Setup), `WHATSAPP_APP_SECRET` e `WHATSAPP_VERIFY_TOKEN`, e imposta il webhook su `https://<dominio>/api/webhooks/whatsapp` (campo `messages`). Poi scrivi a mano l'id del numero di test in `businesses.whatsapp_phone_number_id`.
+   - **Produzione:** verifica l'azienda su Meta e diventa *Tech Provider*. In *Facebook Login for Business → Configurations* crea una configurazione per l'Embedded Signup e mettine l'id in `NEXT_PUBLIC_META_CONFIG_ID`, insieme a `NEXT_PUBLIC_META_APP_ID` e `TOKEN_ENCRYPTION_KEY` (`openssl rand -base64 32`). Il token di ogni cliente viene salvato cifrato e il browser non lo vede mai. I messaggi a pagamento li paga il cliente a Meta, sul proprio account.
 5. **Stripe** (facoltativo): crea due prezzi (99 €/mese, 799 €/anno). Il webhook va su `/api/webhooks/stripe` con gli eventi `checkout.session.completed`, `invoice.paid` e `customer.subscription.deleted`.
 6. **Follow-up automatici** (facoltativo): imposta `CRON_SECRET` e fai chiamare ogni mattina, per esempio alle 8:30:
    `curl -X POST -H "Authorization: Bearer $CRON_SECRET" https://<dominio>/api/cron/follow-ups`
@@ -84,6 +88,7 @@ npm run dev                     # http://localhost:3001
 - [x] Login, onboarding, dashboard, chat con il Manager
 - [x] CRM base + approvazioni + crediti
 - [x] Agente WhatsApp (solo testo)
+- [x] Collegamento del numero WhatsApp di ogni cliente (Embedded Signup)
 - [x] Abbonamenti Stripe
 - [x] Interruttore "risposta automatica" in dashboard
 - [x] Pagina CRM: lista con fasi, ricerca, "da ricontattare", scheda contatto con conversazione

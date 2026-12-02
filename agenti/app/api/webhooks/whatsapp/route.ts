@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { parseIncoming, sendText, verifySignature } from "@/lib/channels/whatsapp";
 import { runAgent } from "@/lib/agent/orchestrator";
 import { recordOutgoingWhatsapp } from "@/lib/agent/actions";
+import { getCredentials } from "@/lib/channels/whatsapp-accounts";
 
 export const maxDuration = 120;
 
@@ -81,7 +82,7 @@ export async function POST(request: Request) {
 
         // Risposta automatica se il titolare l'ha attivata, altrimenti finisce tra le azioni da approvare.
         if (business.auto_reply) {
-          await sendText(msg.phoneNumberId, msg.from, reply);
+          await sendText(await getCredentials(business.id), msg.from, reply);
           await recordOutgoingWhatsapp(business.id, msg.from, reply);
         } else {
           await db.from("pending_actions").insert({

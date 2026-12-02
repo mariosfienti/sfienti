@@ -1,5 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendTemplate, sendText } from "@/lib/channels/whatsapp";
+import { getCredentials } from "@/lib/channels/whatsapp-accounts";
 
 /** Salva nello storico un messaggio WhatsApp effettivamente inviato a un cliente. */
 export async function recordOutgoingWhatsapp(businessId: string, to: string, text: string) {
@@ -32,7 +33,7 @@ export async function executeAction(actionId: string) {
   const db = createAdminClient();
   const { data: action, error } = await db
     .from("pending_actions")
-    .select("*, businesses(whatsapp_phone_number_id)")
+    .select("*")
     .eq("id", actionId)
     .single();
   if (error) throw error;
@@ -42,15 +43,14 @@ export async function executeAction(actionId: string) {
     let result: unknown;
     switch (action.type) {
       case "send_whatsapp": {
-        const phoneId = action.businesses?.whatsapp_phone_number_id;
-        if (!phoneId) throw new Error("WhatsApp non collegato");
+        const creds = await getCredentials(action.business_id);
         const { to, text, template } = action.payload;
         if (!to || !text) throw new Error("Destinatario o testo mancanti");
         if (template) {
-          result = await sendTemplate(phoneId, to, template.name, template.language, template.params ?? []);
+          result = await sendTemplate(creds, to, template.name, template.language, template.params ?? []);
           await recordOutgoingWhatsapp(action.business_id, to, `[modello ${template.name}]`);
         } else {
-          result = await sendText(phoneId, to, text);
+          result = await sendText(creds, to, text);
           await recordOutgoingWhatsapp(action.business_id, to, text);
         }
         if (action.agent === "follow_up" && action.payload.contact_id) {

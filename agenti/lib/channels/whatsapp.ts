@@ -1,6 +1,9 @@
 import crypto from "node:crypto";
 
-const GRAPH = "https://graph.facebook.com/v23.0";
+export const GRAPH = "https://graph.facebook.com/v23.0";
+
+/** Numero da cui inviare e token del cliente proprietario (vedi whatsapp-accounts.ts). */
+export type WaCredentials = { phoneNumberId: string; token: string };
 
 /** Verifica la firma X-Hub-Signature-256 che Meta mette su ogni webhook. */
 export function verifySignature(rawBody: string, header: string | null): boolean {
@@ -13,11 +16,11 @@ export function verifySignature(rawBody: string, header: string | null): boolean
 }
 
 /** Invia un messaggio di testo. Fuori dalla finestra di 24h Meta accetta solo template approvati. */
-export async function sendText(phoneNumberId: string, to: string, body: string) {
-  const res = await fetch(`${GRAPH}/${phoneNumberId}/messages`, {
+export async function sendText(creds: WaCredentials, to: string, body: string) {
+  const res = await fetch(`${GRAPH}/${creds.phoneNumberId}/messages`, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${process.env.WHATSAPP_ACCESS_TOKEN}`,
+      Authorization: `Bearer ${creds.token}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({ messaging_product: "whatsapp", to, type: "text", text: { body } }),
@@ -31,16 +34,16 @@ export async function sendText(phoneNumberId: string, to: string, body: string) 
  * che non ha mandato messaggi nelle ultime 24 ore.
  */
 export async function sendTemplate(
-  phoneNumberId: string,
+  creds: WaCredentials,
   to: string,
   name: string,
   language: string,
   params: string[],
 ) {
-  const res = await fetch(`${GRAPH}/${phoneNumberId}/messages`, {
+  const res = await fetch(`${GRAPH}/${creds.phoneNumberId}/messages`, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${process.env.WHATSAPP_ACCESS_TOKEN}`,
+      Authorization: `Bearer ${creds.token}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getSession } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { closeFollowUp, executeAction } from "@/lib/agent/actions";
+import { disconnectWhatsapp } from "@/lib/channels/whatsapp-accounts";
 
 /** "Sì, fallo" o "No": registra la decisione e, se approvata, esegue l'azione. */
 export async function decideAction(formData: FormData) {
@@ -46,5 +47,13 @@ export async function setAutoReply(formData: FormData) {
     .update({ auto_reply: formData.get("value") === "on" })
     .eq("id", business.id);
   if (error) throw error;
+  revalidatePath("/dashboard");
+}
+
+/** Scollega il numero WhatsApp dell'attività. */
+export async function disconnectWhatsappAction() {
+  const { business } = await getSession();
+  if (!business) throw new Error("Non autorizzato");
+  await disconnectWhatsapp(business.id);
   revalidatePath("/dashboard");
 }
