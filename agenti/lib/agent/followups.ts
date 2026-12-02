@@ -10,6 +10,7 @@ const MAX_PER_BUSINESS = 20; // tetto giornaliero per attività, tiene sotto con
 
 const SYSTEM = `Scrivi un messaggio WhatsApp di ricontatto per conto di una piccola attività italiana.
 - Usa solo le informazioni fornite (profilo dell'attività, note sul contatto, conversazione): non inventare prezzi, sconti o disponibilità.
+- Rispetta sempre le "rules" del profilo.
 - Riprendi il punto in cui si era rimasti, in modo naturale e non insistente.
 - 2-3 frasi al massimo, tono del profilo, chiudi con una domanda semplice.
 - Rispondi solo con il testo del messaggio, senza virgolette né commenti.`;

@@ -3,6 +3,7 @@ import Link from "next/link";
 const links = [
   { href: "/dashboard", label: "Dashboard" },
   { href: "/crm", label: "Contatti" },
+  { href: "/profilo", label: "Profilo" },
 ];
 
 export default function Nav({ current }: { current: string }) {

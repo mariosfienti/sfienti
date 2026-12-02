@@ -44,6 +44,7 @@ app/
   onboarding/                  10 domande → profilo dell'attività
   dashboard/                   risposta automatica, azioni da approvare, team, chat
   crm/                         lista contatti e scheda con la conversazione
+  profilo/                     modifica di ciò che gli agenti sanno dell'attività
   api/chat                     chat con il Manager
   api/webhooks/whatsapp        messaggi in arrivo da Meta
   api/webhooks/stripe          piano e crediti
@@ -93,6 +94,7 @@ npm run dev                     # http://localhost:3001
 - [x] Interruttore "risposta automatica" in dashboard
 - [x] Pagina CRM: lista con fasi, ricerca, "da ricontattare", scheda contatto con conversazione
 - [x] Follow-up automatici: ogni mattina i contatti da ricontattare diventano messaggi da approvare
+- [x] Pagina Profilo: prezzi, orari, tono, domande frequenti e regole per gli agenti
 - [ ] Ricarica mensile dei crediti per il piano annuale
 - [ ] Coda con retry per i webhook (es. Inngest)
 
