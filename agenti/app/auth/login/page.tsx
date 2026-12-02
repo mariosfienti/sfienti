@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/browser";
+import Logo from "@/components/sito/Logo";
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -18,8 +20,9 @@ export default function Login() {
   }
 
   return (
-    <main className="mx-auto max-w-sm px-4 py-24">
-      <h1 className="text-2xl font-bold">Accedi con la tua email</h1>
+    <main className="mx-auto max-w-sm px-4 py-16">
+      <Link href="/" aria-label="Clarillo, pagina iniziale"><Logo /></Link>
+      <h1 className="mt-10 text-2xl font-bold">Accedi con la tua email</h1>
       {state === "sent" ? (
         <p className="mt-6">Ti abbiamo mandato un link. Aprilo da questo dispositivo per entrare.</p>
       ) : (

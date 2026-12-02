@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
+import "@fontsource-variable/bricolage-grotesque";
 import "./globals.css";
 
-const name = process.env.NEXT_PUBLIC_APP_NAME ?? "Agenti";
+const name = process.env.NEXT_PUBLIC_APP_NAME ?? "Clarillo";
 
 export const metadata: Metadata = {
-  title: name,
-  description: "Un team di agenti IA che risponde ai tuoi clienti e ti porta nuovi contatti.",
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://clarillo.com"),
+  title: { default: `${name}: risponde ai tuoi clienti su WhatsApp mentre lavori`, template: `%s | ${name}` },
+  description:
+    "Clarillo risponde ai clienti della tua attività su WhatsApp in pochi secondi, segna tutto nei contatti e ti ricorda chi richiamare. Prima delle cose importanti chiede a te.",
+  openGraph: { type: "website", locale: "it_IT", siteName: name },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

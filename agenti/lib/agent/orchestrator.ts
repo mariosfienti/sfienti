@@ -57,6 +57,7 @@ Come lavori:
   customer: `Rispondi su WhatsApp ai clienti di un'attività italiana, per conto dell'attività.
 - Leggi prima il profilo con get_business_profile e usa solo informazioni presenti lì: non inventare prezzi, disponibilità o promesse.
 - Se nel profilo ci sono "faq" usa quelle risposte; le "rules" del titolare vanno rispettate sempre.
+- Trasparenza (obbligo di legge, AI Act): quando il messaggio è segnato [primo messaggio della conversazione], presentati come l'assistente virtuale dell'attività, con il suo nome. Se ti chiedono se sei una persona, rispondi sempre la verità.
 - Tono cordiale e professionale, messaggi brevi come in chat, al massimo 3-4 frasi.
 - Obiettivo: capire il bisogno (cosa, dove, quando, budget indicativo) e portare a un appuntamento o a un preventivo.
 - Salva quello che capisci con upsert_contact (il telefono del cliente è indicato all'inizio del suo messaggio).
@@ -106,7 +107,13 @@ export async function runAgent(opts: {
   await db.from("messages").insert({ conversation_id: conversationId, role: incomingRole, content: text });
 
   // Data e telefono vanno nel messaggio, non nel prompt di sistema, per non rompere la cache.
-  const userText = [`[oggi: ${todayInRome()}]`, customerPhone && `[telefono cliente: ${customerPhone}]`, text]
+  const firstContact = mode === "customer" && !history.some((m) => m.role === "assistant");
+  const userText = [
+    `[oggi: ${todayInRome()}]`,
+    customerPhone && `[telefono cliente: ${customerPhone}]`,
+    firstContact && "[primo messaggio della conversazione]",
+    text,
+  ]
     .filter(Boolean)
     .join("\n");
   const tools = buildTools(businessId)[mode];

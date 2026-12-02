@@ -1,6 +1,6 @@
-# Agenti — scheletro della piattaforma
+# Clarillo
 
-Piattaforma SaaS per piccole attività: un **Manager** IA coordina un team di agenti (WhatsApp, CRM, contenuti, ads). Il titolare parla con il Manager in chat e approva con **"Sì, fallo"** tutto ciò che contatta clienti o spende soldi.
+Sito e app di **Clarillo** (clarillo.com): piattaforma SaaS per piccole attività. un **Manager** IA coordina un team di agenti (WhatsApp, CRM, contenuti, ads). Il titolare parla con il Manager in chat e approva con **"Sì, fallo"** tutto ciò che contatta clienti o spende soldi.
 
 **Per partire: segui [AVVIO.md](AVVIO.md)**, la guida passo passo da zero all'app online.
 
@@ -41,7 +41,7 @@ Cliente ──WhatsApp──▶ /api/webhooks/whatsapp ──▶ agente "custome
 
 ```
 app/
-  page.tsx                     landing
+  (sito)/                      sito pubblico: home, privacy, modulo di candidatura alla fase pilota
   auth/login, auth/callback    login con link via email
   onboarding/                  10 domande → profilo dell'attività
   dashboard/                   risposta automatica, azioni da approvare, team, chat
@@ -97,6 +97,7 @@ npm run dev                     # http://localhost:3001
 - [x] Interruttore "risposta automatica" in dashboard
 - [x] Pagina CRM: lista con fasi, ricerca, "da ricontattare", scheda contatto con conversazione
 - [x] Follow-up automatici: ogni mattina i contatti da ricontattare diventano messaggi da approvare
+- [x] Sito pubblico clarillo.com con candidature alla fase pilota (tabella `leads`)
 - [x] Pagina Profilo: prezzi, orari, tono, domande frequenti e regole per gli agenti
 - [ ] Ricarica mensile dei crediti per il piano annuale
 - [ ] Coda con retry per i webhook (es. Inngest)

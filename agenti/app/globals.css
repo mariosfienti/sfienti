@@ -4,3 +4,47 @@
 
 :root { color-scheme: light dark; }
 body { @apply bg-white text-neutral-900 antialiased dark:bg-neutral-950 dark:text-neutral-100; }
+
+/* ── Sito pubblico: sempre chiaro, su carta a quadretti ── */
+.sito {
+  color-scheme: light;
+  background-color: theme("colors.carta");
+  background-image:
+    linear-gradient(theme("colors.quadretti") 1px, transparent 1px),
+    linear-gradient(90deg, theme("colors.quadretti") 1px, transparent 1px);
+  background-size: 28px 28px;
+  color: theme("colors.inchiostro");
+  font-variation-settings: "opsz" 14;
+}
+.sito h1, .sito h2 { font-variation-settings: "opsz" 96; }
+
+.sito :focus-visible {
+  outline: 3px solid theme("colors.biro.DEFAULT");
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* Tratto di evidenziatore, un po' storto come quello vero */
+.evidenziato {
+  background: linear-gradient(100deg, transparent 0.3em, theme("colors.evidenziatore") 0.4em, theme("colors.evidenziatore") calc(100% - 0.3em), transparent calc(100% - 0.2em));
+  padding: 0 0.35em;
+  margin: 0 -0.2em;
+  box-decoration-break: clone;
+}
+
+/* Conversazione d'apertura: l'unica animazione del sito, una volta sola */
+@keyframes compare {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes scrive {
+  0%, 100% { opacity: 0; }
+  10%, 85% { opacity: 1; }
+}
+.chat-step { opacity: 0; animation: compare 0.45s ease-out forwards; }
+.chat-typing { opacity: 0; animation: scrive 1.3s ease-in-out forwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-step { opacity: 1; animation: none; }
+  .chat-typing { display: none; }
+}

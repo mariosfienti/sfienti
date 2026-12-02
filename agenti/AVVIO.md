@@ -10,14 +10,14 @@ Le chiavi segrete vanno solo nei file `.env.local` o nelle impostazioni di Cooli
 
 1. Su supabase.com crea una **nuova organizzazione con piano Free**, separata da quella di TrustEU, e dentro un nuovo progetto. Regione consigliata: Europa (Francoforte). Costa uguale e risponde più in fretta.
 2. **SQL Editor:** incolla ed esegui, uno alla volta e in ordine, i file in `supabase/migrations/`:
-   `0001_init.sql`, poi `0002_auto_reply.sql`, poi `0003_whatsapp_accounts.sql`.
+   `0001_init.sql`, `0002_auto_reply.sql`, `0003_whatsapp_accounts.sql`, `0004_leads.sql`.
 3. **Authentication → URL Configuration**
    - *Site URL*: `http://localhost:3001`. Quando pubblichi diventa il dominio vero.
    - *Redirect URLs*: aggiungi `http://localhost:3001/auth/callback` e `https://<tuo-dominio>/auth/callback`.
 4. **Authentication → Emails → SMTP Settings**: attiva Custom SMTP con Brevo.
    - Host `smtp-relay.brevo.com`, porta `587`.
    - Utente: il login SMTP di Brevo. Password: una **chiave SMTP** (Brevo → SMTP & API → SMTP).
-   - Mittente: un indirizzo di un dominio verificato su Brevo, es. `no-reply@sfienti.it`.
+   - Mittente: `no-reply@clarillo.com`. Prima verifica il dominio **clarillo.com** su Brevo (*Senders, Domains & Dedicated IPs → Domains*), aggiungendo i record DNS che ti indica.
 5. **Authentication → Emails → Templates → Magic Link**: oggetto `Il tuo link per entrare`, corpo:
    ```html
    <h2>Ciao!</h2>
@@ -84,7 +84,7 @@ Poi `npm run dev` e apri http://localhost:3001.
    - *Build pack*: Dockerfile
    - *Base directory*: `/agenti`
    - *Porta*: `3000`
-   - *Dominio*: es. `https://app.sfienti.it`
+   - *Dominio*: es. `https://clarillo.com`
 2. **Variabili d'ambiente**: le stesse di `.env.local`, con `NEXT_PUBLIC_SITE_URL` impostato sul dominio vero. Le variabili che iniziano con `NEXT_PUBLIC_` vanno segnate come **Build Variable**, perché Next le inserisce nell'app durante la build.
 3. Aggiungi anche `CRON_SECRET`, generato con `openssl rand -hex 32`.
 4. **Deploy.** Poi in Supabase aggiorna *Site URL* con il dominio vero.
@@ -93,10 +93,22 @@ Poi `npm run dev` e apri http://localhost:3001.
    wget -qO- --header="Authorization: Bearer $CRON_SECRET" --post-data="" http://localhost:3000/api/cron/follow-ups
    ```
 6. Il simulatore funziona anche contro il sito online:
-   `npm run simula -- "Ciao" --url https://app.sfienti.it/api/webhooks/whatsapp`
+   `npm run simula -- "Ciao" --url https://clarillo.com/api/webhooks/whatsapp`
    Il `WHATSAPP_APP_SECRET` nel tuo `.env.local` deve essere uguale a quello su Coolify.
 
-## 5. Cosa controllare
+## 5. Il sito clarillo.com
+
+Il sito pubblico e l'app sono la stessa applicazione: la home è la pagina di presentazione, l'area clienti è su `/dashboard`.
+
+1. **DNS:** dal pannello dove hai comprato clarillo.com, punta il dominio (record `A` per `clarillo.com` e per `www`) all'indirizzo IP del server Coolify.
+2. In Coolify imposta come domini `https://clarillo.com,https://www.clarillo.com`.
+3. **Prima di pubblicare, da completare:**
+   - `NEXT_PUBLIC_PRIVACY_TITOLARE`: nome, cognome e indirizzo del titolare del trattamento (vedi `/privacy`). Fai rileggere l'informativa a un consulente.
+   - `NEXT_PUBLIC_CONTACT_EMAIL`: una casella che leggi davvero, es. `info@clarillo.com`. Va creata dal fornitore del dominio, oppure si inoltra alla tua email.
+   - Per ricevere un'email a ogni candidatura: `BREVO_API_KEY`, `BREVO_SENDER_EMAIL` e `LEAD_NOTIFY_EMAIL`. Le candidature si vedono comunque in Supabase, nella tabella `leads`.
+4. Rileggi i testi della home in `app/(sito)/page.tsx`, soprattutto le promesse: due mesi gratis, prezzi, "non vendiamo i dati".
+
+## 6. Cosa controllare
 
 - [ ] Arriva l'email di login (se no: impostazioni SMTP di Brevo e cartella spam).
 - [ ] L'onboarding crea l'attività e porta alla dashboard.
@@ -105,6 +117,8 @@ Poi `npm run dev` e apri http://localhost:3001.
 - [ ] Il messaggio simulato crea contatto, conversazione e azione da approvare.
 - [ ] "No" su un'azione la toglie dalla lista.
 - [ ] Dopo una modifica al Profilo l'agente usa le informazioni nuove.
+- [ ] Il modulo "Candidati" della home salva una riga nella tabella `leads`.
+- [ ] Il primo messaggio WhatsApp dell'agente dice che è un assistente virtuale.
 
 Se qualcosa non va, copia l'errore che vedi (pagina o log di Coolify) e mandamelo.
 
