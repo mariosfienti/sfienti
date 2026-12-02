@@ -48,6 +48,17 @@ export async function POST(request: Request) {
           .eq("phone", msg.from)
           .single();
 
+        // Il cliente si è fatto vivo: un follow-up ancora in attesa non ha più senso.
+        if (contact) {
+          await db
+            .from("pending_actions")
+            .update({ status: "rejected", result: { reason: "il cliente ha scritto prima" }, decided_at: new Date().toISOString() })
+            .eq("business_id", business.id)
+            .eq("agent", "follow_up")
+            .eq("status", "pending")
+            .eq("payload->>contact_id", contact.id);
+        }
+
         const { data: conv } = await db
           .from("conversations")
           .upsert(

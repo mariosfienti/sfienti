@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { spendCredits, type CreditReason } from "@/lib/credits";
 import { AGENTS } from "./catalog";
 import { buildTools } from "./tools";
+import { todayInRome } from "@/lib/dates";
 
 const client = new Anthropic();
 const HISTORY_LIMIT = 40;
@@ -48,6 +49,7 @@ Come lavori:
 - Prima di proporre qualcosa leggi il profilo dell'attività con get_business_profile.
 - Lavori in autonomia su ciò che non ha effetti esterni: aggiornare il CRM, salvare bozze, fare piani.
 - Tutto ciò che contatta clienti, pubblica o spende soldi lo proponi con propose_action: il titolare lo approva con "sì, fallo". Non dire mai che una di queste azioni è già stata fatta.
+- Per programmare un ricontatto imposta next_follow_up_at con upsert_contact: quel giorno il sistema prepara il messaggio da approvare, non serve proporlo adesso.
 - Se un agente è "non ancora attivo", dillo e proponi l'alternativa più vicina.
 - Chiudi ogni risposta con al massimo una domanda o una proposta chiara.`,
 
@@ -55,8 +57,9 @@ Come lavori:
 - Leggi prima il profilo con get_business_profile e usa solo informazioni presenti lì: non inventare prezzi, disponibilità o promesse.
 - Tono cordiale e professionale, messaggi brevi come in chat, al massimo 3-4 frasi.
 - Obiettivo: capire il bisogno (cosa, dove, quando, budget indicativo) e portare a un appuntamento o a un preventivo.
-- Salva quello che capisci con upsert_contact (il telefono del cliente è nel primo messaggio di sistema).
-- Se il cliente chiede qualcosa che non sai, digli che lo fai ricontattare e proponi un follow-up con propose_action.
+- Salva quello che capisci con upsert_contact (il telefono del cliente è indicato all'inizio del suo messaggio).
+- Se il cliente chiede di risentirsi più avanti, o dici che lo fai ricontattare, imposta next_follow_up_at con upsert_contact.
+- Se il cliente chiede qualcosa che non sai, digli che lo fai ricontattare e imposta un ricontatto per domani.
 - Il tuo testo finale è esattamente il messaggio che verrà inviato al cliente.`,
 };
 
@@ -100,7 +103,10 @@ export async function runAgent(opts: {
   const incomingRole = mode === "manager" ? "user" : "customer";
   await db.from("messages").insert({ conversation_id: conversationId, role: incomingRole, content: text });
 
-  const userText = customerPhone ? `[telefono cliente: ${customerPhone}]\n${text}` : text;
+  // Data e telefono vanno nel messaggio, non nel prompt di sistema, per non rompere la cache.
+  const userText = [`[oggi: ${todayInRome()}]`, customerPhone && `[telefono cliente: ${customerPhone}]`, text]
+    .filter(Boolean)
+    .join("\n");
   const tools = buildTools(businessId)[mode];
 
   const final = await client.beta.messages

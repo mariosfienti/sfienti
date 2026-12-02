@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getSession } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { executeAction } from "@/lib/agent/actions";
+import { closeFollowUp, executeAction } from "@/lib/agent/actions";
 
 /** "Sì, fallo" o "No": registra la decisione e, se approvata, esegue l'azione. */
 export async function decideAction(formData: FormData) {
@@ -19,9 +19,13 @@ export async function decideAction(formData: FormData) {
     .eq("id", id)
     .eq("business_id", business.id) // l'azione deve appartenere alla tua attività
     .eq("status", "pending")
-    .select("id")
+    .select("id, agent, payload")
     .maybeSingle();
   if (error) throw error;
+
+  if (data && !approve && data.agent === "follow_up" && data.payload?.contact_id) {
+    await closeFollowUp(data.payload.contact_id, false);
+  }
 
   if (data && approve) {
     try {

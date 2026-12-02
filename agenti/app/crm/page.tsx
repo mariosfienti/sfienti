@@ -6,6 +6,7 @@ import StageSelect from "@/components/StageSelect";
 import { createContact, setStage } from "./actions";
 import { STAGES, isStage } from "./stages";
 import { formatDate, formatPhone } from "./format";
+import { endOfTodayIso } from "@/lib/dates";
 
 type Search = { fase?: string; q?: string; filtro?: string; errore?: string };
 
@@ -15,7 +16,7 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Sear
   if (!business) redirect("/onboarding");
 
   const { fase, q, filtro, errore } = await searchParams;
-  const now = new Date().toISOString();
+  const now = endOfTodayIso(); // le scadenze di oggi contano già come "da ricontattare"
 
   let query = supabase
     .from("contacts")

@@ -58,7 +58,10 @@ export function buildTools(businessId: string) {
       email: z.string().optional(),
       stage: z.enum(["nuovo", "contattato", "preventivo", "vinto", "perso"]).optional(),
       notes: z.string().optional().describe("Bisogno, budget, tempi, obiezioni"),
-      next_follow_up_at: z.string().optional().describe("Data ISO del prossimo ricontatto"),
+      next_follow_up_at: z
+        .string()
+        .optional()
+        .describe("Giorno del prossimo ricontatto, formato YYYY-MM-DD. Quel giorno il sistema prepara un messaggio da approvare."),
     }),
     run: async (input) => {
       const { data, error } = await db

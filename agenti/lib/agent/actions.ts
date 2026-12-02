@@ -1,5 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
-import { sendText } from "@/lib/channels/whatsapp";
+import { sendTemplate, sendText } from "@/lib/channels/whatsapp";
 
 /** Salva nello storico un messaggio WhatsApp effettivamente inviato a un cliente. */
 export async function recordOutgoingWhatsapp(businessId: string, to: string, text: string) {
@@ -12,6 +12,16 @@ export async function recordOutgoingWhatsapp(businessId: string, to: string, tex
     .eq("external_id", to)
     .maybeSingle();
   if (conv) await db.from("messages").insert({ conversation_id: conv.id, role: "assistant", content: text });
+}
+
+/**
+ * Dopo un follow-up inviato o rifiutato: toglie la data di ricontatto, così non viene
+ * riproposto ogni giorno. Se inviato, un contatto "nuovo" passa a "contattato".
+ */
+export async function closeFollowUp(contactId: string, sent: boolean) {
+  const db = createAdminClient();
+  await db.from("contacts").update({ next_follow_up_at: null }).eq("id", contactId);
+  if (sent) await db.from("contacts").update({ stage: "contattato" }).eq("id", contactId).eq("stage", "nuovo");
 }
 
 /**
@@ -34,9 +44,18 @@ export async function executeAction(actionId: string) {
       case "send_whatsapp": {
         const phoneId = action.businesses?.whatsapp_phone_number_id;
         if (!phoneId) throw new Error("WhatsApp non collegato");
-        if (!action.payload.to || !action.payload.text) throw new Error("Destinatario o testo mancanti");
-        result = await sendText(phoneId, action.payload.to, action.payload.text);
-        await recordOutgoingWhatsapp(action.business_id, action.payload.to, action.payload.text);
+        const { to, text, template } = action.payload;
+        if (!to || !text) throw new Error("Destinatario o testo mancanti");
+        if (template) {
+          result = await sendTemplate(phoneId, to, template.name, template.language, template.params ?? []);
+          await recordOutgoingWhatsapp(action.business_id, to, `[modello ${template.name}]`);
+        } else {
+          result = await sendText(phoneId, to, text);
+          await recordOutgoingWhatsapp(action.business_id, to, text);
+        }
+        if (action.agent === "follow_up" && action.payload.contact_id) {
+          await closeFollowUp(action.payload.contact_id, true);
+        }
         break;
       }
       case "publish_post":

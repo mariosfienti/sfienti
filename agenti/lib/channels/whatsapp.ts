@@ -26,6 +26,43 @@ export async function sendText(phoneNumberId: string, to: string, body: string) 
   return res.json();
 }
 
+/**
+ * Invia un modello approvato da Meta: è l'unico modo per scrivere a un cliente
+ * che non ha mandato messaggi nelle ultime 24 ore.
+ */
+export async function sendTemplate(
+  phoneNumberId: string,
+  to: string,
+  name: string,
+  language: string,
+  params: string[],
+) {
+  const res = await fetch(`${GRAPH}/${phoneNumberId}/messages`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.WHATSAPP_ACCESS_TOKEN}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      messaging_product: "whatsapp",
+      to,
+      type: "template",
+      template: {
+        name,
+        language: { code: language },
+        components: params.length
+          ? [{ type: "body", parameters: params.map((text) => ({ type: "text", text })) }]
+          : [],
+      },
+    }),
+  });
+  if (!res.ok) throw new Error(`WhatsApp ${res.status}: ${await res.text()}`);
+  return res.json();
+}
+
+/** Finestra di 24 ore: si può scrivere testo libero solo se il cliente ha scritto da poco. */
+export const WINDOW_MS = 24 * 60 * 60 * 1000;
+
 /** Estrae i messaggi di testo in arrivo dal payload del webhook. */
 export function parseIncoming(payload: any) {
   const out: { phoneNumberId: string; from: string; name?: string; text: string; id: string }[] = [];
