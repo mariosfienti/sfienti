@@ -4,10 +4,11 @@ import { escapeHtml, sendEmail } from "@/lib/email";
 import { isInWhatsappWindow } from "./window";
 import { ownerEmail } from "@/lib/owner";
 import { isMondayInRome, sendWeeklyReport } from "@/lib/weekly";
+import { proposeGoogleReviewReplies } from "./google-reviews";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://clarillo.com";
 
-type Business = { id: string; name: string; notify_email: string | null; daily_digest: boolean; weekly_report: boolean };
+type Business = { id: string; name: string; notify_email: string | null; daily_digest: boolean; weekly_report: boolean; google_location: string | null };
 
 /**
  * Giro del mattino, una volta al giorno dopo i follow-up:
@@ -17,12 +18,12 @@ type Business = { id: string; name: string; notify_email: string | null; daily_d
  */
 export async function runMorning() {
   const db = createAdminClient();
-  const summary = { businesses: 0, reminders: 0, emails: 0, weekly: 0, errors: 0 };
+  const summary = { businesses: 0, reminders: 0, emails: 0, weekly: 0, reviews: 0, errors: 0 };
   const monday = isMondayInRome();
 
   const { data: businesses, error } = await db
     .from("businesses")
-    .select("id, name, notify_email, daily_digest, weekly_report")
+    .select("id, name, notify_email, daily_digest, weekly_report, google_location")
     .neq("plan", "none");
   if (error) throw error;
 
@@ -33,6 +34,14 @@ export async function runMorning() {
     summary.businesses++;
     try {
       summary.reminders += await proposeReminders(b, tomorrow);
+      // Prima delle email: così le risposte alle recensioni nuove sono già tra le cose da approvare.
+      if (b.google_location) {
+        try {
+          summary.reviews += await proposeGoogleReviewReplies(b.id);
+        } catch (e) {
+          console.error("recensioni google", b.id, e);
+        }
+      }
       if (b.daily_digest && (await sendDigest(b, today))) summary.emails++;
       if (monday && b.weekly_report && (await sendWeeklyReport(b))) summary.weekly++;
     } catch (e) {

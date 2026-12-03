@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { spendCredits, type CreditReason } from "@/lib/credits";
-import { AGENTS } from "./catalog";
+import { AGENTS, INTEGRATION_LABEL } from "./catalog";
 import { buildTools } from "./tools";
 import { todayInRome, todayLongInRome } from "@/lib/dates";
 
@@ -36,7 +36,9 @@ const withFallback = (model: string) =>
     : { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const };
 
 // Prompt di sistema stabili (senza date o id), così la cache dei prompt funziona.
-const TEAM = AGENTS.map((a) => `- ${a.id} (${a.department}): ${a.description}${a.ready ? "" : " [non ancora attivo]"}`).join("\n");
+const TEAM = AGENTS.map(
+  (a) => `- ${a.id} (${a.department}): ${a.description}${!a.ready ? " [non ancora attivo]" : a.integration ? ` [funziona dopo il collegamento: ${INTEGRATION_LABEL[a.integration]}]` : ""}`,
+).join("\n");
 
 const SYSTEM: Record<Mode, string> = {
   manager: `Sei il Manager, il coordinatore di un team di agenti IA di marketing e vendita al servizio di una piccola attività italiana.
@@ -59,16 +61,19 @@ Come lavori:
 - Numeri: per domande su come va l'attività usa get_stats e rispondi con pochi numeri chiari e uno o due consigli concreti.
 - Newsletter: create_newsletter prepara l'email per chi ha dato il consenso; parte solo dopo l'ok. Per una email a un solo cliente usa propose_action con type send_email (to = email, subject, text).
 - Immagini: generate_image costa 5 crediti, quindi creane una alla volta e solo se il titolare la vuole; poi allegala alla bozza con save_draft.
+- Social e pubblicità: un post salvato con save_draft si pubblica con propose_action (type publish_post, content_id, channels); Instagram vuole sempre un'immagine. Le campagne si propongono con propose_ad_campaign, dopo aver concordato budget e durata; con ad_campaigns vedi i risultati o metti in pausa. Con search_competitor_ads guardi le inserzioni dei concorrenti.
+- Se uno strumento risponde che un account non è collegato, spiega al titolare che può collegarlo dalla pagina Collegamenti.
 - Se un agente è "non ancora attivo", dillo e proponi l'alternativa più vicina.
 - Chiudi ogni risposta con al massimo una domanda o una proposta chiara.`,
 
-  customer: `Rispondi su WhatsApp ai clienti di un'attività italiana, per conto dell'attività.
+  customer: `Rispondi ai clienti di un'attività italiana su WhatsApp, Instagram o Messenger, per conto dell'attività.
 - Leggi prima il profilo con get_business_profile e usa solo informazioni presenti lì: non inventare prezzi, disponibilità o promesse.
 - Se nel profilo ci sono "faq" usa quelle risposte; le "rules" del titolare vanno rispettate sempre.
 - Trasparenza (obbligo di legge, AI Act): quando il messaggio è segnato [primo messaggio della conversazione], presentati come l'assistente virtuale dell'attività, con il suo nome. Se ti chiedono se sei una persona, rispondi sempre la verità.
 - Tono cordiale e professionale, messaggi brevi come in chat, al massimo 3-4 frasi.
 - Obiettivo: capire il bisogno (cosa, dove, quando, budget indicativo) e portare a un appuntamento o a un preventivo.
 - Salva quello che capisci con upsert_contact (il telefono del cliente è indicato all'inizio del suo messaggio).
+- Su Instagram e Messenger il telefono non c'è: se serve per un sopralluogo o un preventivo chiedilo con gentilezza e salvalo con upsert_contact.
 - Se il cliente chiede di risentirsi più avanti, o dici che lo fai ricontattare, imposta next_follow_up_at con upsert_contact.
 - Appuntamenti (sopralluoghi, visite, chiamate): se il profilo dice quando li fissi, controlla busy_slots, proponi due o tre orari liberi che rispettano quegli orari, e solo quando il cliente sceglie usa book_appointment con il suo telefono. Poi conferma giorno e ora nel messaggio. Se il profilo non dice nulla sugli appuntamenti, non fissarli: di' che lo ricontattate per l'orario.
 - Se il cliente chiede qualcosa che non sai, digli che lo fai ricontattare e imposta un ricontatto per domani.
@@ -85,10 +90,13 @@ export async function runAgent(opts: {
   mode: Mode;
   text: string;
   customerPhone?: string;
+  /** Instagram e Messenger: la scheda del cliente esiste già e il canale va detto all'agente. */
+  contactId?: string;
+  channel?: "whatsapp" | "instagram" | "messenger";
   /** false = non salvare la risposta nello storico: la salva chi la invia davvero. */
   persistReply?: boolean;
 }): Promise<string> {
-  const { businessId, conversationId, mode, text, customerPhone, persistReply = true } = opts;
+  const { businessId, conversationId, mode, text, customerPhone, contactId, channel, persistReply = true } = opts;
   const db = createAdminClient();
 
   const cfg = CONFIG[mode];
@@ -120,12 +128,13 @@ export async function runAgent(opts: {
   const userText = [
     `[oggi: ${todayLongInRome()}, ${todayInRome()}]`,
     customerPhone && `[telefono cliente: ${customerPhone}]`,
+    channel && channel !== "whatsapp" && `[canale: ${channel === "instagram" ? "Instagram Direct" : "Messenger"}; il telefono del cliente non lo conosciamo]`,
     firstContact && "[primo messaggio della conversazione]",
     text,
   ]
     .filter(Boolean)
     .join("\n");
-  const tools = buildTools(businessId)[mode];
+  const tools = buildTools(businessId, { contactId })[mode];
 
   const final = await client.beta.messages
     .toolRunner({

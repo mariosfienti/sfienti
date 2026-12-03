@@ -9,6 +9,7 @@ const links = [
   { href: "/contenuti", label: "Contenuti" },
   { href: "/email", label: "Newsletter" },
   { href: "/numeri", label: "Numeri" },
+  { href: "/collegamenti", label: "Collegamenti" },
   { href: "/profilo", label: "Profilo" },
 ];
 

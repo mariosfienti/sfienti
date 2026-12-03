@@ -10,7 +10,7 @@ Le chiavi segrete vanno solo nei file `.env.local` o nelle impostazioni di Cooli
 
 1. Su supabase.com crea una **nuova organizzazione con piano Free**, separata da quella di TrustEU, e dentro un nuovo progetto. Regione consigliata: Europa (Francoforte). Costa uguale e risponde più in fretta.
 2. **SQL Editor:** incolla ed esegui, uno alla volta e in ordine, i file in `supabase/migrations/`:
-   `0001_init.sql`, `0002_auto_reply.sql`, `0003_whatsapp_accounts.sql`, `0004_leads.sql`, `0005_agenda.sql`, `0006_preventivi_pagine_crm.sql`, `0007_email_numeri_immagini.sql`.
+   `0001_init.sql`, `0002_auto_reply.sql`, `0003_whatsapp_accounts.sql`, `0004_leads.sql`, `0005_agenda.sql`, `0006_preventivi_pagine_crm.sql`, `0007_email_numeri_immagini.sql`, `0008_meta_google.sql`.
    La 0007 crea anche il bucket pubblico `media` nello Storage (per le immagini generate).
 3. **Authentication → URL Configuration**
    - *Site URL*: `http://localhost:3001`. Quando pubblichi diventa il dominio vero.
@@ -145,3 +145,30 @@ Se qualcosa non va, copia l'errore che vedi (pagina o log di Coolify) e mandamel
 ## Dopo, con la Partita IVA
 
 Verifica dell'azienda su Meta, app come Tech Provider, configurazione dell'Embedded Signup e modello WhatsApp per i follow-up (vedi README, punto 4). Da lì i clienti collegano il loro numero vero con il pulsante in dashboard.
+
+### Facebook e Instagram (codice già pronto, si accende con le chiavi)
+
+Nella **stessa app Meta** di WhatsApp:
+1. Aggiungi i prodotti **Messenger**, **Instagram** e **Facebook Login for Business**.
+2. Webhook di Messenger e Instagram: indirizzo `https://clarillo.com/api/webhooks/meta`, token di verifica uguale a `META_VERIFY_TOKEN`
+   (o `WHATSAPP_VERIFY_TOKEN`). Campi: per la Pagina `messages` e `feed`; per Instagram `messages` e `comments`.
+3. Facebook Login: indirizzo di ritorno `https://clarillo.com/api/meta/callback`. Se crei una "configurazione", metti il suo id in `META_SOCIAL_CONFIG_ID`.
+4. **App Review**: chiedi i permessi elencati in `lib/channels/meta-accounts.ts` (pagine, messaggi, commenti, pubblicazione Instagram, `ads_management`).
+   Meta vuole un video che mostri l'uso di ogni permesso, l'informativa privacy e un indirizzo per la cancellazione dei dati
+   (va bene una pagina con le istruzioni: scrivere a info@clarillo.com).
+5. Per la **Libreria inserzioni** (analisi concorrenti): conferma la tua identità su facebook.com/ID, poi genera un token
+   dal Graph API Explorer e mettilo in `META_AD_LIBRARY_TOKEN`.
+6. Inserzioni: il token del titolare dura 60 giorni, poi va ricollegato. Per evitarlo crea un **utente di sistema** nel tuo
+   Business Manager e metti il suo token in `META_ADS_SYSTEM_TOKEN` (solo se gli account pubblicitari dei clienti sono condivisi con te).
+
+Prova: in **Collegamenti** collega una tua pagina di test, scrivi alla pagina da un altro profilo, commenta un post.
+
+### Scheda Google
+
+1. Su Google Cloud crea un progetto e chiedi l'accesso alle **Business Profile APIs** (modulo di richiesta di Google: serve
+   un sito e un'attività verificabile; la risposta arriva in qualche giorno).
+2. Abilita *My Business Account Management API*, *My Business Business Information API* e *Google My Business API*.
+3. Crea un client OAuth "Applicazione web" con indirizzo di ritorno `https://clarillo.com/api/google/callback`; metti id e segreto
+   in `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET`. Schermata di consenso: ambito `business.manage` (richiede la verifica dell'app).
+
+Ogni mattina il giro del mattino legge le recensioni nuove e prepara le risposte da approvare.

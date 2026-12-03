@@ -11,12 +11,16 @@ export default async function Dashboard() {
   if (!user) redirect("/auth/login");
   if (!business) redirect("/onboarding");
 
-  const [{ data: actions }, { count: contacts }, { data: wa }] = await Promise.all([
+  const [{ data: actions }, { count: contacts }, { data: wa }, { data: integrazioni }] = await Promise.all([
     supabase.from("pending_actions").select("*").eq("business_id", business.id)
       .in("status", ["pending", "failed"]).order("created_at", { ascending: false }).limit(20),
     supabase.from("contacts").select("id", { count: "exact", head: true }).eq("business_id", business.id),
     supabase.from("integrations").select("status, meta").eq("business_id", business.id).eq("provider", "whatsapp").maybeSingle(),
+    supabase.from("integrations").select("provider, status").eq("business_id", business.id).eq("status", "connected"),
   ]);
+  // Agenti che dipendono da un account esterno: "attivo" solo se l'account è collegato.
+  const collegati = new Set<string>((integrazioni ?? []).map((i) => i.provider));
+  if (process.env.META_AD_LIBRARY_TOKEN) collegati.add("ad_library");
 
   return (
     <>
@@ -108,7 +112,14 @@ export default async function Dashboard() {
           {AGENTS.map((a) => (
             <li key={a.id} className="rounded-lg border border-neutral-200 p-3 text-sm dark:border-neutral-800">
               <span className="font-medium">{a.name}</span>
-              <span className={`ml-2 text-xs ${a.ready ? "text-green-600" : "text-neutral-400"}`}>{a.ready ? "attivo" : "in arrivo"}</span>
+              {(() => {
+                const daCollegare = a.ready && a.integration && !collegati.has(a.integration);
+                return (
+                  <span className={`ml-2 text-xs ${!a.ready ? "text-neutral-400" : daCollegare ? "text-amber-600" : "text-green-600"}`}>
+                    {!a.ready ? "in arrivo" : daCollegare ? <a href="/collegamenti" className="underline">da collegare</a> : "attivo"}
+                  </span>
+                );
+              })()}
               <p className="mt-1 text-neutral-500">{a.description}</p>
             </li>
           ))}

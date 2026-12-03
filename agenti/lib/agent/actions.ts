@@ -2,6 +2,11 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { sendTemplate, sendText } from "@/lib/channels/whatsapp";
 import { getCredentials } from "@/lib/channels/whatsapp-accounts";
 import { sendCampaign, sendSingleEmail } from "@/lib/campaigns";
+import { getMetaCredentials, replyToComment, sendSocialMessage } from "@/lib/channels/meta";
+import { replyGoogleReview } from "@/lib/channels/google";
+import { publishContent } from "@/lib/publish";
+import { launchMetaCampaign } from "@/lib/ads/meta-ads";
+import { recordOutgoingSocial } from "./social";
 
 /** Salva nello storico un messaggio WhatsApp effettivamente inviato a un cliente. */
 export async function recordOutgoingWhatsapp(businessId: string, to: string, text: string) {
@@ -65,12 +70,36 @@ export async function executeAction(actionId: string) {
         }
         break;
       }
-      case "publish_post":
-        // TODO: Meta Graph API (Instagram/Facebook) o API del CMS collegato
-        throw new Error("Pubblicazione social non ancora collegata");
-      case "launch_campaign":
-        // TODO: Meta Marketing API / Google Ads API. Il budget va confermato due volte.
-        throw new Error("Campagne non ancora collegate");
+      case "send_social": {
+        const { channel, to, text } = action.payload;
+        if (!to || !text || !["instagram", "messenger"].includes(channel)) throw new Error("Destinatario o testo mancanti");
+        result = await sendSocialMessage(await getMetaCredentials(action.business_id), to, text);
+        await recordOutgoingSocial(action.business_id, channel, to, text);
+        break;
+      }
+      case "reply_comment": {
+        const { channel, comment_id, text } = action.payload;
+        if (!comment_id || !text || !["instagram", "facebook"].includes(channel)) throw new Error("Commento o testo mancanti");
+        result = await replyToComment(await getMetaCredentials(action.business_id), channel, comment_id, text);
+        break;
+      }
+      case "reply_review": {
+        const { review_id, text } = action.payload;
+        if (!review_id || !text) throw new Error("Recensione o testo mancanti");
+        result = await replyGoogleReview(action.business_id, review_id, text);
+        break;
+      }
+      case "publish_post": {
+        if (!action.payload.content_id) throw new Error("Manca la bozza da pubblicare");
+        result = await publishContent(action.business_id, action.payload.content_id, action.payload.channels);
+        break;
+      }
+      case "launch_campaign": {
+        // Il budget e la durata sono nel titolo approvato e salvati nella campagna: qui non si possono cambiare.
+        if (!action.payload.ad_campaign_id) throw new Error("Campagna non preparata: chiedi al Manager di proporla di nuovo");
+        result = await launchMetaCampaign(action.business_id, action.payload.ad_campaign_id);
+        break;
+      }
       case "send_email":
         result = action.payload.campaign_id
           ? await sendCampaign(action.business_id, action.payload.campaign_id)

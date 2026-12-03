@@ -7,10 +7,13 @@ import { proposeReviewRequest } from "./reviews";
 import { cleanItems, createQuote, euro, proposeSendQuote, quoteUrl, totals } from "@/lib/quotes";
 import { createPage, pageUrl } from "@/lib/pages";
 import { coerce, fieldKey, readFields } from "@/lib/crm-fields";
+import { normalizePhone } from "@/lib/phone";
 import { proposeCampaign } from "@/lib/campaigns";
 import { buildReport, reportRows } from "@/lib/stats";
 import { generateImage, ImagesNotConfiguredError } from "@/lib/images";
 import { InsufficientCreditsError } from "@/lib/credits";
+import { searchCompetitorAds } from "@/lib/ads/ad-library";
+import { campaignTitle, metaCampaignResults, pauseMetaCampaign, proposeMetaCampaign } from "@/lib/ads/meta-ads";
 
 /**
  * Strumenti dell'agente. Regola d'oro: gli strumenti che LEGGONO o scrivono nel CRM
@@ -20,7 +23,7 @@ import { InsufficientCreditsError } from "@/lib/credits";
  * Gli strumenti sono creati per ogni attività: il businessId viene dal server,
  * mai dal modello, così un agente non può toccare dati di altri clienti.
  */
-export function buildTools(businessId: string) {
+export function buildTools(businessId: string, ctx: { contactId?: string } = {}) {
   const db = createAdminClient();
 
   const getBusinessProfile = betaZodTool({
@@ -60,9 +63,11 @@ export function buildTools(businessId: string) {
 
   const upsertContact = betaZodTool({
     name: "upsert_contact",
-    description: "Crea o aggiorna un contatto nel CRM (chiave: telefono). Usalo per salvare cosa hai capito del cliente.",
+    description:
+      "Crea o aggiorna un contatto nel CRM (chiave: telefono). Usalo per salvare cosa hai capito del cliente. " +
+      "Nelle chat Instagram e Messenger aggiorna la scheda di chi sta scrivendo: il telefono lo aggiungi solo se te lo dà.",
     inputSchema: z.object({
-      phone: z.string().describe("Numero in formato internazionale, es. 393331234567"),
+      phone: z.string().optional().describe("Numero in formato internazionale, es. 393331234567"),
       name: z.string().optional(),
       email: z.string().optional(),
       stage: z.enum(["nuovo", "contattato", "preventivo", "vinto", "perso"]).optional(),
@@ -76,27 +81,50 @@ export function buildTools(businessId: string) {
         .optional()
         .describe("Campi personalizzati della scheda (vedi get_business_profile → custom_fields), per chiave: es. {\"metri_quadri\": \"80\"}"),
     }),
-    run: async ({ custom, ...input }) => {
+    run: async ({ custom, phone, ...input }) => {
+      // Chi scrive da Instagram o Messenger ha già una scheda (ctx.contactId): si aggiorna quella.
+      if (!ctx.contactId && !phone) return "Serve il telefono del cliente per salvarlo nel CRM.";
+      const existingQ = db.from("contacts").select("id, custom").eq("business_id", businessId);
+      const { data: prev } = ctx.contactId
+        ? await existingQ.eq("id", ctx.contactId).maybeSingle()
+        : await existingQ.eq("phone", phone!).maybeSingle();
+
       let customData: Record<string, unknown> | undefined;
       if (custom && Object.keys(custom).length) {
         const { data: b } = await db.from("businesses").select("custom_fields").eq("id", businessId).single();
         const fields = readFields(b?.custom_fields);
-        const { data: prev } = await db.from("contacts").select("custom").eq("business_id", businessId).eq("phone", input.phone).maybeSingle();
         const merged: Record<string, unknown> = { ...(prev?.custom ?? {}) };
         for (const f of fields) if (custom[f.key] !== undefined) merged[f.key] = coerce(f.type, custom[f.key]);
         customData = merged;
       }
-      const { data, error } = await db
-        .from("contacts")
-        .upsert({ business_id: businessId, ...input, ...(customData ? { custom: customData } : {}) }, { onConflict: "business_id,phone" })
-        .select("id")
-        .single();
-      if (error) throw error;
-      if (input.stage === "vinto") {
-        const r = await proposeReviewRequest(businessId, data.id);
-        if (r.ok) return `Contatto salvato (${data.id}). Ho preparato la richiesta di recensione da approvare.`;
+
+      let id: string;
+      if (ctx.contactId) {
+        if (!prev) return "Scheda del cliente non trovata.";
+        const update: Record<string, unknown> = { ...input, ...(customData ? { custom: customData } : {}) };
+        if (phone) {
+          const clean = normalizePhone(phone);
+          const { data: other } = await db.from("contacts").select("id").eq("business_id", businessId).eq("phone", clean).neq("id", prev.id).maybeSingle();
+          if (!other) update.phone = clean; // se il numero è già di un'altra scheda, non le unisco: lo segno nelle note
+          else update.notes = [input.notes, `Telefono ${clean} (già presente in un'altra scheda)`].filter(Boolean).join("\n");
+        }
+        const { error } = await db.from("contacts").update(update).eq("id", prev.id).eq("business_id", businessId);
+        if (error) throw error;
+        id = prev.id;
+      } else {
+        const { data, error } = await db
+          .from("contacts")
+          .upsert({ business_id: businessId, phone, ...input, ...(customData ? { custom: customData } : {}) }, { onConflict: "business_id,phone" })
+          .select("id")
+          .single();
+        if (error) throw error;
+        id = data.id;
       }
-      return `Contatto salvato (${data.id}).`;
+      if (input.stage === "vinto") {
+        const r = await proposeReviewRequest(businessId, id);
+        if (r.ok) return `Contatto salvato (${id}). Ho preparato la richiesta di recensione da approvare.`;
+      }
+      return `Contatto salvato (${id}).`;
     },
   });
 
@@ -134,15 +162,15 @@ export function buildTools(businessId: string) {
       "da approvare. Scrivi un titolo breve e concreto, es. 'Ricontatta Rossi per il preventivo infissi'.",
     inputSchema: z.object({
       agent: z.enum(AGENT_IDS).describe("Agente del team che propone l'azione"),
-      type: z.enum(["send_whatsapp", "publish_post", "launch_campaign", "send_email"]),
+      type: z.enum(["send_whatsapp", "publish_post", "send_email"]).describe("Per le campagne pubblicitarie usa propose_ad_campaign"),
       title: z.string(),
       payload: z
         .object({
           to: z.string().optional().describe("Telefono o email del destinatario"),
           subject: z.string().optional().describe("Oggetto, solo per send_email"),
           text: z.string().optional(),
-          content_id: z.string().optional(),
-          daily_budget_eur: z.number().optional(),
+          content_id: z.string().optional().describe("Per publish_post: id della bozza salvata con save_draft"),
+          channels: z.array(z.enum(["facebook", "instagram", "google"])).optional().describe("Per publish_post: dove pubblicare"),
         })
         .describe("Dati necessari a eseguire l'azione"),
     }),
@@ -200,8 +228,8 @@ export function buildTools(businessId: string) {
         notes: z.string().optional(),
       }),
       run: async ({ date, time, duration_minutes, title, phone, location, notes }) => {
-        let contactId: string | null = null;
-        if (phone) {
+        let contactId: string | null = ctx.contactId ?? null;
+        if (phone && !contactId) {
           const { data } = await db.from("contacts").select("id").eq("business_id", businessId).eq("phone", phone).maybeSingle();
           contactId = data?.id ?? null;
         }
@@ -380,10 +408,73 @@ export function buildTools(businessId: string) {
     },
   });
 
+  // ───────────── Pubblicità e concorrenti ─────────────
+  const competitorAds = betaZodTool({
+    name: "search_competitor_ads",
+    description: "Cerca nella Libreria inserzioni di Meta le pubblicità attive in Italia con certe parole (es. 'infissi Perugia'). Utile per capire cosa fanno i concorrenti.",
+    inputSchema: z.object({ terms: z.string().min(2).max(100) }),
+    run: async ({ terms }) => {
+      try {
+        const ads = await searchCompetitorAds(terms);
+        return ads.length ? JSON.stringify(ads) : "Nessuna inserzione attiva trovata con queste parole.";
+      } catch (e) {
+        return e instanceof Error ? e.message : "Ricerca non riuscita";
+      }
+    },
+  });
+
+  const proposeAdCampaign = betaZodTool({
+    name: "propose_ad_campaign",
+    description:
+      "Propone una campagna su Facebook e Instagram che porta persone della zona a un link (di solito una landing page Clarillo). " +
+      "Parte solo quando il titolare approva; il budget lo paga lui sul suo account pubblicitario. Prima chiedi o conferma budget e durata.",
+    inputSchema: z.object({
+      name: z.string().min(3).max(120),
+      daily_budget_eur: z.number().positive(),
+      days: z.number().int().min(1).max(30),
+      text: z.string().min(10).max(1500).describe("Testo principale dell'inserzione"),
+      headline: z.string().min(3).max(80),
+      link_url: z.string().describe("Link https dove porta l'inserzione"),
+      city: z.string().describe("Città al centro della zona, es. Perugia"),
+      radius_km: z.number().min(1).max(80),
+      age_min: z.number().int().min(18).max(65).optional(),
+      age_max: z.number().int().min(18).max(65).optional(),
+      media_id: z.string().uuid().optional().describe("Immagine creata con generate_image"),
+      housing: z.boolean().optional().describe("true se l'inserzione riguarda case in vendita o affitto"),
+    }),
+    run: async (input) => {
+      const r = await proposeMetaCampaign(businessId, input);
+      if (!r.ok) return `Campagna non proposta: ${r.reason}.`;
+      return `Campagna proposta: ${campaignTitle(input.name, input.daily_budget_eur, input.days)}. Parte quando il titolare dice "sì, fallo".`;
+    },
+  });
+
+  const adCampaigns = betaZodTool({
+    name: "ad_campaigns",
+    description: "Elenca le campagne pubblicitarie con stato e risultati (spesa, persone raggiunte, clic). Con pause_id mette subito in pausa una campagna attiva.",
+    inputSchema: z.object({ pause_id: z.string().uuid().optional() }),
+    run: async ({ pause_id }) => {
+      if (pause_id) {
+        await pauseMetaCampaign(businessId, pause_id);
+        return "Campagna messa in pausa: non spende più.";
+      }
+      const { data } = await db.from("ad_campaigns").select("id, name, status, daily_budget, days, created_at, error").eq("business_id", businessId).order("created_at", { ascending: false }).limit(10);
+      const out = [];
+      for (const c of data ?? []) {
+        let risultati = null;
+        if (c.status === "attiva" || c.status === "in_pausa" || c.status === "finita") {
+          risultati = await metaCampaignResults(businessId, c.id).catch(() => null);
+        }
+        out.push({ ...c, risultati });
+      }
+      return out.length ? JSON.stringify(out) : "Nessuna campagna finora.";
+    },
+  });
+
   return {
     /** Tutti gli strumenti: per la chat tra titolare e Manager. */
     manager: [getBusinessProfile, searchContacts, upsertContact, saveDraft, proposeAction, listAgenda, book("manager"), cancelAppointment, requestReview,
-      createQuoteTool, createPageTool, addCrmField, getStats, createNewsletter, generateImageTool],
+      createQuoteTool, createPageTool, addCrmField, getStats, createNewsletter, generateImageTool, competitorAds, proposeAdCampaign, adCampaigns],
     /** Strumenti ridotti per chi risponde ai clienti finali. */
     customer: [getBusinessProfile, upsertContact, proposeAction, busySlots, book("whatsapp_reply")],
   };
