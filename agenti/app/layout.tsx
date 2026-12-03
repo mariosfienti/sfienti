@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://clarillo.com"),
   title: { default: `${name}: risponde ai tuoi clienti su WhatsApp mentre lavori`, template: `%s | ${name}` },
   description:
-    "Clarillo risponde ai clienti della tua attività su WhatsApp in pochi secondi, segna tutto nei contatti e ti ricorda chi richiamare. Prima delle cose importanti chiede a te.",
+    "Clarillo risponde ai clienti della tua attività su WhatsApp in pochi secondi, fissa gli appuntamenti, segna tutto nei contatti e ti ricorda chi richiamare. Per artigiani, studi, saloni e centri estetici. Prima delle cose importanti chiede a te.",
   openGraph: { type: "website", locale: "it_IT", siteName: name },
 };
 

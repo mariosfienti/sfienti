@@ -23,7 +23,7 @@ import { campaignTitle, metaCampaignResults, pauseMetaCampaign, proposeMetaCampa
  * Gli strumenti sono creati per ogni attività: il businessId viene dal server,
  * mai dal modello, così un agente non può toccare dati di altri clienti.
  */
-export function buildTools(businessId: string, ctx: { contactId?: string } = {}) {
+export function buildTools(businessId: string, ctx: { contactId?: string; customerPhone?: string } = {}) {
   const db = createAdminClient();
 
   const getBusinessProfile = betaZodTool({
@@ -229,6 +229,7 @@ export function buildTools(businessId: string, ctx: { contactId?: string } = {})
       }),
       run: async ({ date, time, duration_minutes, title, phone, location, notes }) => {
         let contactId: string | null = ctx.contactId ?? null;
+        if (!contactId && ctx.customerPhone) phone = ctx.customerPhone;
         if (phone && !contactId) {
           const { data } = await db.from("contacts").select("id").eq("business_id", businessId).eq("phone", phone).maybeSingle();
           contactId = data?.id ?? null;
@@ -471,11 +472,47 @@ export function buildTools(businessId: string, ctx: { contactId?: string } = {})
     },
   });
 
+  // ───────────── Appuntamenti del cliente che sta scrivendo ─────────────
+  // Chi è il cliente lo decide il server (telefono del mittente o scheda della chat social), mai il modello:
+  // così nessuno può annullare gli appuntamenti di un altro scrivendo un numero diverso.
+  const myContactId = async () => {
+    if (ctx.contactId) return ctx.contactId;
+    if (!ctx.customerPhone) return null;
+    const { data } = await db.from("contacts").select("id").eq("business_id", businessId).eq("phone", ctx.customerPhone).maybeSingle();
+    return data?.id ?? null;
+  };
+
+  const myAppointments = betaZodTool({
+    name: "my_appointments",
+    description: "Appuntamenti futuri del cliente che sta scrivendo, con id, giorno e ora.",
+    inputSchema: z.object({}),
+    run: async () => {
+      const id = await myContactId();
+      if (!id) return "Nessun appuntamento trovato per questo cliente.";
+      const { data } = await db.from("appointments").select("id, title, starts_at, ends_at")
+        .eq("business_id", businessId).eq("contact_id", id).eq("status", "confermato").gte("starts_at", new Date().toISOString()).order("starts_at").limit(10);
+      return data?.length ? data.map((a) => `${a.id}: ${a.title}, ${describeSlot(a)}`).join("\n") : "Nessun appuntamento in programma per questo cliente.";
+    },
+  });
+
+  const cancelMyAppointment = betaZodTool({
+    name: "cancel_my_appointment",
+    description: "Annulla un appuntamento del cliente che sta scrivendo (id da my_appointments). Per spostarlo: prima fissa il nuovo orario con book_appointment, poi annulla il vecchio.",
+    inputSchema: z.object({ id: z.string().uuid() }),
+    run: async ({ id }) => {
+      const mine = await myContactId();
+      if (!mine) return "Questo cliente non ha appuntamenti.";
+      const { data } = await db.from("appointments").update({ status: "annullato" })
+        .eq("id", id).eq("business_id", businessId).eq("contact_id", mine).eq("status", "confermato").select("title, starts_at, ends_at").maybeSingle();
+      return data ? `Annullato: ${data.title}, ${describeSlot(data)}. Il titolare lo vede in Agenda.` : "Appuntamento non trovato tra quelli di questo cliente.";
+    },
+  });
+
   return {
     /** Tutti gli strumenti: per la chat tra titolare e Manager. */
     manager: [getBusinessProfile, searchContacts, upsertContact, saveDraft, proposeAction, listAgenda, book("manager"), cancelAppointment, requestReview,
       createQuoteTool, createPageTool, addCrmField, getStats, createNewsletter, generateImageTool, competitorAds, proposeAdCampaign, adCampaigns],
     /** Strumenti ridotti per chi risponde ai clienti finali. */
-    customer: [getBusinessProfile, upsertContact, proposeAction, busySlots, book("whatsapp_reply")],
+    customer: [getBusinessProfile, upsertContact, proposeAction, busySlots, book("whatsapp_reply"), myAppointments, cancelMyAppointment],
   };
 }

@@ -42,7 +42,7 @@ export default function LeadForm() {
         </label>
         <label className="block sm:col-span-2">
           <span className="font-medium text-white/90">Di cosa ti occupi?</span>
-          <input name="sector" placeholder="Es. serramenti in provincia di Perugia" className={input} />
+          <input name="sector" placeholder="Es. parrucchiere a Foligno, elettricista a Perugia" className={input} />
         </label>
         <label className="block sm:col-span-2">
           <span className="font-medium text-white/90">Quanti messaggi ricevi e cosa ti chiedono? <span className="font-normal text-white/45">(facoltativo)</span></span>

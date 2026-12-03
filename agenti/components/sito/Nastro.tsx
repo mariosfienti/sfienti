@@ -1,19 +1,23 @@
 /** Messaggi veri del lavoro di tutti i giorni, che scorrono. Al passaggio del mouse si fermano. */
 const RIGA_1 = [
+  ["Elettricista", "È saltata la corrente, venite stasera?"],
+  ["Studio dentistico", "Avete posto oggi? Ho mal di denti"],
+  ["Parrucchiere", "Sabato riesci a farmi colore e piega?"],
   ["Serramenti", "Quanto costa una finestra in PVC?"],
+  ["Centro estetico", "Quanto costa la laminazione ciglia?"],
+  ["Idraulico", "Perdo acqua dalla caldaia, quando passate?"],
   ["B&B", "Avete una doppia libera per il ponte?"],
-  ["Fotovoltaico", "Con gli incentivi quanto spendo?"],
-  ["Agenzia immobiliare", "Il bilocale in centro è ancora libero?"],
-  ["Arredamento", "Fate anche cucine su misura?"],
-  ["Matrimoni", "Siete liberi il 14 giugno?"],
+  ["Fisioterapista", "Fate anche la tecar? Ho mal di schiena"],
 ];
 const RIGA_2 = [
-  ["Casa vacanze", "Si può fare il check-in dopo le 22?"],
-  ["Serramenti", "Che tempi avete per una porta blindata?"],
-  ["Fotovoltaico", "Si può aggiungere la batteria?"],
-  ["Eventi", "Mi mandate il listino per 80 persone?"],
-  ["Agenzia immobiliare", "Quanto vale casa mia?"],
-  ["Arredamento", "Siete aperti sabato pomeriggio?"],
+  ["Officina", "Quando posso portare l'auto per il tagliando?"],
+  ["Agenzia immobiliare", "Il bilocale in centro è ancora libero?"],
+  ["Veterinario", "Il cane deve fare il vaccino, avete posto?"],
+  ["Fotovoltaico", "Con gli incentivi quanto spendo?"],
+  ["Palestra", "Quanto costa l'abbonamento di tre mesi?"],
+  ["Barbiere", "C'è posto domani dopo le 18?"],
+  ["Ristorante", "Avete un tavolo per 8 sabato sera?"],
+  ["Imbianchino", "Quanto chiedete per un appartamento di 80 m²?"],
 ];
 
 function Riga({ voci, lento = false }: { voci: string[][]; lento?: boolean }) {

@@ -26,6 +26,14 @@ const domande = [
     "Quanto tempo serve per partire?",
     "Una ventina di minuti: rispondi a dieci domande sulla tua attività e colleghi WhatsApp. Durante la fase pilota ti aiutiamo noi.",
   ],
+  [
+    "Funziona anche se lavoro su appuntamento?",
+    "Sì. Parrucchieri, centri estetici, studi dentistici e fisioterapisti scrivono nel profilo servizi, durata e orari: Clarillo propone ai clienti solo i posti liberi, fissa l'appuntamento in agenda e il giorno prima lo ricorda al cliente. L'agenda la vedi anche nel calendario del telefono.",
+  ],
+  [
+    "Va bene per uno studio medico o dentistico?",
+    "Sì, per prenotazioni, prezzi e informazioni pratiche. Clarillo non fa diagnosi e non dà consigli medici: davanti a un sintomo propone il primo posto libero o invita a chiamare lo studio. Nel profilo scrivi tu cosa può dire e cosa no.",
+  ],
   ["Serve essere bravi con il computer?", "No. Si usa anche dal telefono: leggi, tocchi Sì, fallo, fatto."],
   ["Posso disdire?", "Sì, quando vuoi e senza penali. Il mensile si ferma alla fine del mese già pagato."],
   [
@@ -60,8 +68,8 @@ export default function Home() {
             <TitoloHero righe={["Ti scrivono mentre lavori.", "Clarillo risponde."]} />
             <div>
               <p className="max-w-md text-[1.15rem] leading-relaxed text-white/75">
-                Agenti AI che rispondono ai clienti della tua attività su WhatsApp, tengono in ordine i contatti e ti
-                ricordano chi richiamare. Per le cose importanti chiedono prima a te.
+                Agenti AI che rispondono ai clienti della tua attività su WhatsApp, fissano gli appuntamenti, tengono in
+                ordine i contatti e ti ricordano chi richiamare. Per le cose importanti chiedono prima a te.
               </p>
               <div className="mt-7 flex flex-wrap items-center gap-3">
                 <Link href="#candidati" className="rounded-xl bg-white px-5 py-3 font-semibold text-notte transition-transform hover:scale-[1.03]">
@@ -82,8 +90,11 @@ export default function Home() {
         <div className="relative border-t border-white/10 py-14">
           <div className={fascia}>
             <h2 className="max-w-3xl text-[1.6rem] font-bold leading-tight tracking-[-0.025em] text-white sm:text-[2rem]">
-              Per le attività che vivono di richieste.{" "}
-              <span className="text-white/50">Serramenti, fotovoltaico, B&amp;B, agenzie, arredamento, eventi.</span>
+              Per chi lavora su richiesta o su appuntamento.{" "}
+              <span className="text-white/50">
+                Elettricisti, idraulici, dentisti, parrucchieri, centri estetici, fisioterapisti, officine, serramenti,
+                fotovoltaico, B&amp;B, agenzie immobiliari.
+              </span>
             </h2>
           </div>
           <div className="mt-8">

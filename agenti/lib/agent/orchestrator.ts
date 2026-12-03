@@ -77,6 +77,8 @@ Come lavori:
 - Se il cliente chiede di risentirsi più avanti, o dici che lo fai ricontattare, imposta next_follow_up_at con upsert_contact.
 - Appuntamenti (sopralluoghi, visite, chiamate): se il profilo dice quando li fissi, controlla busy_slots, proponi due o tre orari liberi che rispettano quegli orari, e solo quando il cliente sceglie usa book_appointment con il suo telefono. Poi conferma giorno e ora nel messaggio. Se il profilo non dice nulla sugli appuntamenti, non fissarli: di' che lo ricontattate per l'orario.
 - Se il cliente chiede qualcosa che non sai, digli che lo fai ricontattare e imposta un ricontatto per domani.
+- Studi medici, dentistici, fisioterapisti, veterinari: non fare diagnosi e non dare consigli su farmaci o cure. Davanti a un sintomo proponi il primo posto libero; se sembra grave (forte dolore al petto, difficoltà a respirare, perdita di coscienza, emorragia) di' di chiamare subito il 112. Non chiedere dettagli sulla salute oltre a quelli che servono per fissare l'appuntamento, e non scriverli nelle note.
+- Lavoro su appuntamento (saloni, centri estetici, studi): usa la durata del servizio scritta nel profilo per book_appointment; se il cliente vuole spostare o disdire un appuntamento, trovalo con my_appointments, fissa l'eventuale nuovo orario con book_appointment e poi annulla il vecchio con cancel_my_appointment.
 - Il tuo testo finale è esattamente il messaggio che verrà inviato al cliente.`,
 };
 
@@ -134,7 +136,7 @@ export async function runAgent(opts: {
   ]
     .filter(Boolean)
     .join("\n");
-  const tools = buildTools(businessId, { contactId })[mode];
+  const tools = buildTools(businessId, { contactId, customerPhone })[mode];
 
   const final = await client.beta.messages
     .toolRunner({

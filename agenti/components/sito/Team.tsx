@@ -33,23 +33,26 @@ const TESTI: Record<string, { nome: string; reparto: string; cosa: string; esemp
   booking: {
     nome: "Appuntamenti",
     reparto: "Vendite",
-    cosa: "Propone al cliente gli orari liberi e fissa sopralluoghi e visite in agenda, che vedi anche sul calendario del telefono.",
+    cosa: "Propone al cliente gli orari liberi e fissa appuntamenti, visite e sopralluoghi in agenda, che vedi anche sul calendario del telefono.",
     esempio: [
-      { chi: "cliente", testo: "Venerdì mattina va bene per il sopralluogo?" },
-      { chi: "clarillo", testo: "Perfetto, ho fissato venerdì alle 10:00 in via Roma 12. A venerdì!" },
+      { chi: "cliente", testo: "Sabato mattina riesci a farmi colore e piega?" },
+      { chi: "clarillo", testo: "Sì, sabato alle 9:00 c'è posto: ti ho segnata in agenda. A sabato!" },
     ],
   },
   reviews: {
     nome: "Recensioni",
     reparto: "Social",
     cosa: "Quando un lavoro è chiuso, ti propone di chiedere al cliente una recensione su Google.",
-    esempio: [{ chi: "clarillo", testo: "Lucia è segnata come cliente vinta. Le chiedo una recensione su Google?" }],
+    esempio: [{ chi: "clarillo", testo: "Sofia si è trovata benissimo con il trattamento viso. Le chiedo una recensione su Google?" }],
   },
   reminders: {
     nome: "Promemoria",
     reparto: "Operativo",
-    cosa: "Ogni mattina ti manda un'email con la giornata e ricorda ai clienti gli appuntamenti del giorno dopo.",
-    esempio: [{ chi: "clarillo", testo: "Oggi: 2 appuntamenti, 3 cose da approvare, 1 cliente da richiamare." }],
+    cosa: "Ricorda ai clienti gli appuntamenti del giorno dopo, così saltano meno, e ogni mattina ti manda un'email con la giornata.",
+    esempio: [
+      { chi: "clarillo", testo: "Buongiorno Franco, le ricordiamo la seduta di igiene di domani alle 9:30 allo Studio Ferri." },
+      { chi: "cliente", testo: "Grazie, ci sarò!" },
+    ],
   },
   strategist: {
     nome: "Stratega",
