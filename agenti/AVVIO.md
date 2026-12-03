@@ -10,7 +10,7 @@ Le chiavi segrete vanno solo nei file `.env.local` o nelle impostazioni di Cooli
 
 1. Su supabase.com crea una **nuova organizzazione con piano Free**, separata da quella di TrustEU, e dentro un nuovo progetto. Regione consigliata: Europa (Francoforte). Costa uguale e risponde più in fretta.
 2. **SQL Editor:** incolla ed esegui, uno alla volta e in ordine, i file in `supabase/migrations/`:
-   `0001_init.sql`, `0002_auto_reply.sql`, `0003_whatsapp_accounts.sql`, `0004_leads.sql`.
+   `0001_init.sql`, `0002_auto_reply.sql`, `0003_whatsapp_accounts.sql`, `0004_leads.sql`, `0005_agenda.sql`.
 3. **Authentication → URL Configuration**
    - *Site URL*: `http://localhost:3001`. Quando pubblichi diventa il dominio vero.
    - *Redirect URLs*: aggiungi `http://localhost:3001/auth/callback` e `https://<tuo-dominio>/auth/callback`.
@@ -92,7 +92,12 @@ Poi `npm run dev` e apri http://localhost:3001.
    ```
    wget -qO- --header="Authorization: Bearer $CRON_SECRET" --post-data="" http://localhost:3000/api/cron/follow-ups
    ```
-6. Il simulatore funziona anche contro il sito online:
+6. **Giro del mattino** (promemoria degli appuntamenti ed email di riepilogo), alle `40 8 * * *`:
+   ```
+   wget -qO- --header="Authorization: Bearer $CRON_SECRET" --post-data="" http://localhost:3000/api/cron/mattino
+   ```
+   L'email parte solo se su Coolify ci sono `BREVO_API_KEY` e `BREVO_SENDER_EMAIL`.
+7. Il simulatore funziona anche contro il sito online:
    `npm run simula -- "Ciao" --url https://clarillo.com/api/webhooks/whatsapp`
    Il `WHATSAPP_APP_SECRET` nel tuo `.env.local` deve essere uguale a quello su Coolify.
 
@@ -119,6 +124,9 @@ Il sito pubblico e l'app sono la stessa applicazione: la home è la pagina di pr
 - [ ] Dopo una modifica al Profilo l'agente usa le informazioni nuove.
 - [ ] Il modulo "Candidati" della home salva una riga nella tabella `leads`.
 - [ ] Il primo messaggio WhatsApp dell'agente dice che è un assistente virtuale.
+- [ ] Con "Quando fissi appuntamenti" compilato nel Profilo, un cliente simulato che sceglie un orario finisce in **Agenda**.
+- [ ] L'indirizzo del calendario aggiunto a Google Calendar mostra gli appuntamenti.
+- [ ] Con il link recensioni nel Profilo, segnare un contatto come "Vinto" crea l'azione "Chiedi una recensione".
 
 Se qualcosa non va, copia l'errore che vedi (pagina o log di Coolify) e mandamelo.
 

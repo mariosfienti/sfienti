@@ -20,7 +20,7 @@ export const AGENTS: AgentDef[] = [
   { id: "lead_qualifier", name: "Qualifica contatti", department: "vendite", description: "Capisce budget, tempi e bisogno e aggiorna il CRM.", ready: true },
   { id: "follow_up", name: "Follow-up", department: "vendite", description: "Ricontatta chi non ha risposto o ha un preventivo aperto.", ready: true },
   { id: "quotes", name: "Preventivi", department: "vendite", description: "Prepara bozze di preventivo dal listino.", ready: false },
-  { id: "booking", name: "Appuntamenti", department: "vendite", description: "Propone orari e fissa appuntamenti sul calendario.", ready: false },
+  { id: "booking", name: "Appuntamenti", department: "vendite", description: "Propone orari liberi ai clienti e fissa gli appuntamenti in agenda.", ready: true },
   { id: "phone", name: "Agente telefonico", department: "vendite", description: "Chiama e risponde al telefono (componente a pagamento).", ready: false },
   // Marketing
   { id: "strategist", name: "Stratega", department: "marketing", description: "Costruisce il piano di 4 settimane dagli obiettivi.", ready: true },
@@ -37,7 +37,7 @@ export const AGENTS: AgentDef[] = [
   { id: "video_editor", name: "Video", department: "social", description: "Monta brevi video verticali.", ready: false },
   { id: "comment_reply", name: "Risposte ai commenti", department: "social", description: "Risponde ai commenti sui social.", ready: false },
   { id: "google_business", name: "Scheda Google", department: "social", description: "Aggiorna il profilo Google Business e risponde alle recensioni.", ready: false },
-  { id: "reviews", name: "Recensioni", department: "social", description: "Chiede recensioni ai clienti soddisfatti.", ready: false },
+  { id: "reviews", name: "Recensioni", department: "social", description: "Chiede una recensione Google ai clienti soddisfatti, con il tuo ok.", ready: true },
   // Pubblicità
   { id: "meta_ads", name: "Meta Ads", department: "pubblicita", description: "Campagne su Facebook e Instagram.", ready: false },
   { id: "google_ads", name: "Google Ads", department: "pubblicita", description: "Campagne di ricerca e Performance Max.", ready: false },
@@ -45,9 +45,9 @@ export const AGENTS: AgentDef[] = [
   { id: "audience", name: "Pubblico", department: "pubblicita", description: "Sceglie zona, età e interessi.", ready: false },
   // Operativo
   { id: "inbox", name: "Posta", department: "operativo", description: "Smista le email e prepara le risposte.", ready: false },
-  { id: "calendar", name: "Calendario", department: "operativo", description: "Gestisce agenda e promemoria.", ready: false },
+  { id: "calendar", name: "Calendario", department: "operativo", description: "Agenda degli appuntamenti, visibile anche in Google Calendar e sul calendario di iPhone.", ready: true },
   { id: "crm_builder", name: "CRM su misura", department: "operativo", description: "Crea campi e fasi del CRM da una richiesta o da un Excel.", ready: false },
-  { id: "reminders", name: "Promemoria", department: "operativo", description: "Avvisa il titolare di scadenze e cose da approvare.", ready: false },
+  { id: "reminders", name: "Promemoria", department: "operativo", description: "Ogni mattina ti manda un'email con appuntamenti, ricontatti e cose da approvare.", ready: true },
 ];
 
 export const AGENT_IDS = AGENTS.map((a) => a.id) as [string, ...string[]];

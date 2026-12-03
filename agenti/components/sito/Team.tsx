@@ -30,6 +30,27 @@ const TESTI: Record<string, { nome: string; reparto: string; cosa: string; esemp
     cosa: "Ti ricorda chi aspetta una risposta e prepara il messaggio. Tu lo approvi con un tocco.",
     esempio: [{ chi: "clarillo", testo: "Venerdì 8:30. Ricontatto Lucia per fissare il sopralluogo? Il messaggio è pronto." }],
   },
+  booking: {
+    nome: "Appuntamenti",
+    reparto: "Vendite",
+    cosa: "Propone al cliente gli orari liberi e fissa sopralluoghi e visite in agenda, che vedi anche sul calendario del telefono.",
+    esempio: [
+      { chi: "cliente", testo: "Venerdì mattina va bene per il sopralluogo?" },
+      { chi: "clarillo", testo: "Perfetto, ho fissato venerdì alle 10:00 in via Roma 12. A venerdì!" },
+    ],
+  },
+  reviews: {
+    nome: "Recensioni",
+    reparto: "Social",
+    cosa: "Quando un lavoro è chiuso, ti propone di chiedere al cliente una recensione su Google.",
+    esempio: [{ chi: "clarillo", testo: "Lucia è segnata come cliente vinta. Le chiedo una recensione su Google?" }],
+  },
+  reminders: {
+    nome: "Promemoria",
+    reparto: "Operativo",
+    cosa: "Ogni mattina ti manda un'email con la giornata e ricorda ai clienti gli appuntamenti del giorno dopo.",
+    esempio: [{ chi: "clarillo", testo: "Oggi: 2 appuntamenti, 3 cose da approvare, 1 cliente da richiamare." }],
+  },
   strategist: {
     nome: "Stratega",
     reparto: "Marketing",

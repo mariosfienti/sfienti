@@ -2,6 +2,8 @@ import { betaZodTool } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { AGENT_IDS } from "./catalog";
+import { bookAppointment, describeSlot, listAppointments, SlotTakenError } from "./agenda";
+import { proposeReviewRequest } from "./reviews";
 
 /**
  * Strumenti dell'agente. Regola d'oro: gli strumenti che LEGGONO o scrivono nel CRM
@@ -70,6 +72,10 @@ export function buildTools(businessId: string) {
         .select("id")
         .single();
       if (error) throw error;
+      if (input.stage === "vinto") {
+        const r = await proposeReviewRequest(businessId, data.id);
+        if (r.ok) return `Contatto salvato (${data.id}). Ho preparato la richiesta di recensione da approvare.`;
+      }
       return `Contatto salvato (${data.id}).`;
     },
   });
@@ -125,10 +131,98 @@ export function buildTools(businessId: string) {
     },
   });
 
+  // ───────────── Agenda ─────────────
+  const dateField = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).describe("Giorno, formato YYYY-MM-DD");
+
+  const listAgenda = betaZodTool({
+    name: "list_appointments",
+    description: "Elenca gli appuntamenti confermati in agenda a partire da un giorno, con id, cliente e orario.",
+    inputSchema: z.object({ from: dateField.optional(), days: z.number().int().min(1).max(60).optional() }),
+    run: async ({ from, days }) => {
+      const list = await listAppointments(businessId, from, days);
+      if (!list.length) return "Nessun appuntamento in questo periodo.";
+      return list.map((a) => `${a.id} | ${describeSlot(a)} | ${a.title}${a.location ? ` | ${a.location}` : ""}`).join("\n");
+    },
+  });
+
+  // Ai clienti si mostrano solo gli orari occupati, mai i nomi di altri clienti.
+  const busySlots = betaZodTool({
+    name: "busy_slots",
+    description:
+      "Orari già occupati in agenda nei prossimi giorni. Incrociali con gli orari e le regole per gli appuntamenti del profilo " +
+      "per proporre al cliente due o tre orari liberi.",
+    inputSchema: z.object({ from: dateField.optional(), days: z.number().int().min(1).max(30).optional() }),
+    run: async ({ from, days }) => {
+      const list = await listAppointments(businessId, from, days ?? 14);
+      return list.length ? `Occupato:\n${list.map(describeSlot).join("\n")}` : "Agenda libera in questo periodo.";
+    },
+  });
+
+  const book = (createdBy: string) =>
+    betaZodTool({
+      name: "book_appointment",
+      description:
+        "Fissa un appuntamento in agenda (sopralluogo, visita, chiamata...). Usalo solo dopo che il cliente ha scelto giorno e ora. " +
+        "Se l'orario è occupato ricevi un errore: proponi un altro orario.",
+      inputSchema: z.object({
+        date: dateField,
+        time: z.string().regex(/^\d{2}:\d{2}$/).describe("Ora italiana, HH:MM"),
+        duration_minutes: z.number().int().min(10).max(600).default(60),
+        title: z.string().describe("Es. 'Sopralluogo finestre - Lucia Verdi'"),
+        phone: z.string().optional().describe("Telefono del cliente, per collegare l'appuntamento alla sua scheda"),
+        location: z.string().optional(),
+        notes: z.string().optional(),
+      }),
+      run: async ({ date, time, duration_minutes, title, phone, location, notes }) => {
+        let contactId: string | null = null;
+        if (phone) {
+          const { data } = await db.from("contacts").select("id").eq("business_id", businessId).eq("phone", phone).maybeSingle();
+          contactId = data?.id ?? null;
+        }
+        try {
+          const a = await bookAppointment({
+            businessId, date, time, durationMinutes: duration_minutes, title, contactId, location, notes, createdBy,
+          });
+          return `Appuntamento fissato: ${describeSlot(a)} (${a.id}). Il titolare lo vede in Agenda.`;
+        } catch (e) {
+          if (e instanceof SlotTakenError) return `${e.message}. Proponi un altro orario.`;
+          throw e;
+        }
+      },
+    });
+
+  const cancelAppointment = betaZodTool({
+    name: "cancel_appointment",
+    description: "Annulla un appuntamento dato il suo id (da list_appointments). Non avvisa il cliente: se serve, proponi un messaggio.",
+    inputSchema: z.object({ id: z.string() }),
+    run: async ({ id }) => {
+      const { error, count } = await db
+        .from("appointments")
+        .update({ status: "annullato" }, { count: "exact" })
+        .eq("id", id)
+        .eq("business_id", businessId);
+      if (error) throw error;
+      return count ? "Appuntamento annullato." : "Appuntamento non trovato.";
+    },
+  });
+
+  // ───────────── Recensioni ─────────────
+  const requestReview = betaZodTool({
+    name: "request_review",
+    description: "Prepara, da approvare, il messaggio WhatsApp che chiede una recensione a un cliente soddisfatto.",
+    inputSchema: z.object({ phone: z.string() }),
+    run: async ({ phone }) => {
+      const { data } = await db.from("contacts").select("id").eq("business_id", businessId).eq("phone", phone).maybeSingle();
+      if (!data) return "Contatto non trovato: salvalo prima con upsert_contact.";
+      const r = await proposeReviewRequest(businessId, data.id);
+      return r.ok ? "Richiesta di recensione pronta: il titolare la approva in dashboard." : `Non preparata: ${r.reason}.`;
+    },
+  });
+
   return {
     /** Tutti gli strumenti: per la chat tra titolare e Manager. */
-    manager: [getBusinessProfile, searchContacts, upsertContact, saveDraft, proposeAction],
+    manager: [getBusinessProfile, searchContacts, upsertContact, saveDraft, proposeAction, listAgenda, book("manager"), cancelAppointment, requestReview],
     /** Strumenti ridotti per chi risponde ai clienti finali. */
-    customer: [getBusinessProfile, upsertContact, proposeAction],
+    customer: [getBusinessProfile, upsertContact, proposeAction, busySlots, book("whatsapp_reply")],
   };
 }

@@ -43,6 +43,23 @@ export const SECTIONS: {
     ],
   },
   {
+    title: "Appuntamenti e recensioni",
+    fields: [
+      {
+        id: "booking",
+        label: "Quando fissi appuntamenti",
+        hint: "Es. \"Sopralluoghi gratuiti lun-ven 9-12 e 15-18, durano 1 ora, solo in provincia di Perugia\". Se lasci vuoto, gli agenti non fissano appuntamenti.",
+        rows: 3,
+      },
+      {
+        id: "review_link",
+        label: "Link per lasciare una recensione",
+        hint: "Il link della tua scheda Google per le recensioni. Quando un cliente diventa \"vinto\", Clarillo ti propone di mandarglielo.",
+        rows: 1,
+      },
+    ],
+  },
+  {
     title: "Come parlano gli agenti",
     fields: [
       { id: "tone", label: label("tone"), rows: 1 },

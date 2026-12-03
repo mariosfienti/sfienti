@@ -3,7 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { spendCredits, type CreditReason } from "@/lib/credits";
 import { AGENTS } from "./catalog";
 import { buildTools } from "./tools";
-import { todayInRome } from "@/lib/dates";
+import { todayInRome, todayLongInRome } from "@/lib/dates";
 
 const client = new Anthropic();
 const HISTORY_LIMIT = 40;
@@ -51,6 +51,8 @@ Come lavori:
 - Lavori in autonomia su ciò che non ha effetti esterni: aggiornare il CRM, salvare bozze, fare piani.
 - Tutto ciò che contatta clienti, pubblica o spende soldi lo proponi con propose_action: il titolare lo approva con "sì, fallo". Non dire mai che una di queste azioni è già stata fatta.
 - Per programmare un ricontatto imposta next_follow_up_at con upsert_contact: quel giorno il sistema prepara il messaggio da approvare, non serve proporlo adesso.
+- Agenda: con list_appointments vedi gli appuntamenti, con book_appointment li fissi, con cancel_appointment li annulli. Gli orari sono sempre ora italiana.
+- Quando un cliente diventa "vinto" il sistema prepara da solo la richiesta di recensione; con request_review puoi prepararla anche tu.
 - Se un agente è "non ancora attivo", dillo e proponi l'alternativa più vicina.
 - Chiudi ogni risposta con al massimo una domanda o una proposta chiara.`,
 
@@ -62,6 +64,7 @@ Come lavori:
 - Obiettivo: capire il bisogno (cosa, dove, quando, budget indicativo) e portare a un appuntamento o a un preventivo.
 - Salva quello che capisci con upsert_contact (il telefono del cliente è indicato all'inizio del suo messaggio).
 - Se il cliente chiede di risentirsi più avanti, o dici che lo fai ricontattare, imposta next_follow_up_at con upsert_contact.
+- Appuntamenti (sopralluoghi, visite, chiamate): se il profilo dice quando li fissi, controlla busy_slots, proponi due o tre orari liberi che rispettano quegli orari, e solo quando il cliente sceglie usa book_appointment con il suo telefono. Poi conferma giorno e ora nel messaggio. Se il profilo non dice nulla sugli appuntamenti, non fissarli: di' che lo ricontattate per l'orario.
 - Se il cliente chiede qualcosa che non sai, digli che lo fai ricontattare e imposta un ricontatto per domani.
 - Il tuo testo finale è esattamente il messaggio che verrà inviato al cliente.`,
 };
@@ -109,7 +112,7 @@ export async function runAgent(opts: {
   // Data e telefono vanno nel messaggio, non nel prompt di sistema, per non rompere la cache.
   const firstContact = mode === "customer" && !history.some((m) => m.role === "assistant");
   const userText = [
-    `[oggi: ${todayInRome()}]`,
+    `[oggi: ${todayLongInRome()}, ${todayInRome()}]`,
     customerPhone && `[telefono cliente: ${customerPhone}]`,
     firstContact && "[primo messaggio della conversazione]",
     text,

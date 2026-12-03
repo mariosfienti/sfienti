@@ -1,6 +1,6 @@
-import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { runFollowUps } from "@/lib/agent/followups";
+import { isCronAuthorized } from "@/lib/cron";
 
 export const maxDuration = 300;
 
@@ -9,15 +9,6 @@ export const maxDuration = 300;
  *   curl -X POST -H "Authorization: Bearer $CRON_SECRET" https://<dominio>/api/cron/follow-ups
  */
 export async function POST(request: Request) {
-  const secret = process.env.CRON_SECRET;
-  const given = request.headers.get("authorization") ?? "";
-  const expected = `Bearer ${secret}`;
-  const ok =
-    !!secret &&
-    given.length === expected.length &&
-    crypto.timingSafeEqual(Buffer.from(given), Buffer.from(expected));
-  if (!ok) return new Response("Unauthorized", { status: 401 });
-
-  const summary = await runFollowUps();
-  return NextResponse.json(summary);
+  if (!isCronAuthorized(request)) return new Response("Unauthorized", { status: 401 });
+  return NextResponse.json(await runFollowUps());
 }

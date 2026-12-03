@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/supabase/server";
 import { isStage } from "./stages";
+import { proposeReviewRequest } from "@/lib/agent/reviews";
 
 // Tutte le scritture usano il client dell'utente: le RLS garantiscono
 // che si possano toccare solo i contatti della propria attività.
@@ -67,6 +68,7 @@ export async function updateContact(formData: FormData) {
     })
     .eq("id", id);
   if (error) throw error;
+  if (stage === "vinto") await proposeReviewRequest(business.id, id);
   revalidatePath("/crm");
   revalidatePath(`/crm/${id}`);
 }
@@ -81,6 +83,8 @@ export async function setStage(formData: FormData) {
   if (!isStage(stage)) return;
   const { error } = await supabase.from("contacts").update({ stage }).eq("id", id);
   if (error) throw error;
+  // Cliente soddisfatto: Clarillo prepara la richiesta di recensione (se c'è il link nel Profilo).
+  if (stage === "vinto") await proposeReviewRequest(business.id, id);
   revalidatePath("/crm");
 }
 
