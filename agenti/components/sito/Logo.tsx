@@ -13,9 +13,9 @@ export function Mark({ className = "h-7 w-7" }: { className?: string }) {
   );
 }
 
-export default function Logo() {
+export default function Logo({ className = "text-biro" }: { className?: string }) {
   return (
-    <span className="inline-flex items-center gap-2 text-biro">
+    <span className={`inline-flex items-center gap-2 ${className}`}>
       <Mark />
       <span className="text-[1.6rem] font-bold leading-none tracking-[-0.03em]">clarillo</span>
     </span>

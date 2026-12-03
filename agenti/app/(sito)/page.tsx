@@ -1,33 +1,13 @@
 import Link from "next/link";
-import HeroChat from "@/components/sito/HeroChat";
+import SignalField from "@/components/sito/SignalField";
+import TitoloHero from "@/components/sito/TitoloHero";
+import LiveDemo from "@/components/sito/LiveDemo";
+import Nastro from "@/components/sito/Nastro";
+import Giornata from "@/components/sito/Giornata";
+import Calcolatore from "@/components/sito/Calcolatore";
+import Team from "@/components/sito/Team";
+import Interruttore from "@/components/sito/Interruttore";
 import LeadForm from "@/components/sito/LeadForm";
-
-const giornata = [
-  { ora: "07:30", testo: "Sei già al lavoro. Il telefono vibra, ma hai le mani occupate." },
-  {
-    ora: "07:31",
-    testo: "Clarillo risponde al posto tuo: chiede cosa serve, dove e per quando. Usa solo prezzi e informazioni che hai scritto tu.",
-  },
-  {
-    ora: "07:32",
-    testo: "Segna il cliente nei contatti, con una nota su cosa vuole.",
-    appunto: "Lucia: 4 finestre PVC, Perugia, misure da prendere",
-  },
-  { ora: "18:30", testo: "Apri Clarillo. Ci sono tre cose da approvare: le leggi, tocchi Sì, fallo, e partono." },
-  {
-    ora: "Venerdì, 08:30",
-    testo: "Ti propone di ricontattare chi aspettava un preventivo. Il messaggio è già scritto, tu devi solo approvarlo.",
-  },
-];
-
-const cosaFa = [
-  ["Risponde su WhatsApp", "Dal numero della tua attività, in pochi secondi, anche la sera e la domenica."],
-  ["Tiene i contatti in ordine", "Chi è, cosa vuole, a che punto siete. Senza fogli, senza memoria."],
-  ["Ti ricorda chi richiamare", "E prepara il messaggio, così ricontattare qualcuno ti costa un tocco."],
-  ["Parla come te", "Tono, prezzi, orari e regole li scrivi tu nel profilo. Li cambi quando vuoi."],
-  ["Ti risponde in chat", "Chiedigli \"chi devo richiamare oggi?\" o \"com'è andata la settimana?\"."],
-  ["Non inventa", "Se non sa una cosa, dice al cliente che lo ricontatti tu e te lo segnala."],
-];
 
 const domande = [
   [
@@ -54,207 +34,194 @@ const domande = [
   ],
 ];
 
-function Spunta() {
-  return (
-    <svg viewBox="0 0 28 24" className="mt-1 h-6 w-7 shrink-0 text-biro" fill="none" aria-hidden="true">
-      <path d="M3 13.5c2.4 1.6 4.6 4 6.4 7C13 12 18.5 5.6 25 2.5" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
+const garanzie = [
+  ["Usa solo quello che scrivi tu", "Prezzi, orari, regole e cose da non dire mai stanno nel tuo profilo. Se una cosa non c'è, dice al cliente che lo ricontatti tu e te lo segnala."],
+  ["Si presenta come assistente", "Nel primo messaggio dice di essere l'assistente virtuale della tua attività, come chiede la legge europea."],
+  ["I dati restano tuoi", "Servono solo a lavorare per te. Non li vendiamo e puoi cancellare un contatto quando vuoi."],
+];
 
-const h2 = "text-[2rem] font-bold leading-[1.1] tracking-[-0.025em] text-biro sm:text-[2.6rem]";
+const h2Scuro = "text-[2.2rem] font-bold leading-[1.02] tracking-[-0.035em] text-white sm:text-[3.2rem]";
+const h2Chiaro = "text-[2.2rem] font-bold leading-[1.02] tracking-[-0.035em] text-inchiostro sm:text-[3.2rem]";
+const fascia = "mx-auto max-w-7xl px-4 sm:px-6";
 
 export default function Home() {
   return (
     <>
-      {/* Apertura */}
-      <section className="mx-auto grid max-w-6xl items-center gap-14 px-4 pb-20 pt-8 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:pt-16">
-        <div>
-          <h1 className="text-[2.9rem] font-extrabold leading-[0.98] tracking-[-0.04em] text-biro sm:text-[4.4rem]">
-            Ti scrivono mentre lavori. Clarillo risponde.
-          </h1>
-          <p className="mt-6 max-w-[34rem] text-[1.2rem] leading-relaxed text-inchiostro sm:text-[1.3rem]">
-            Risponde ai clienti della tua attività su WhatsApp in pochi secondi, segna tutto nei contatti e ti
-            ricorda chi richiamare. Per le cose importanti chiede prima a te.
+      {/* Apertura: il titolo, poi la demo dal vivo */}
+      <section className="scuro relative -mt-[72px] overflow-hidden pt-[72px]">
+        <SignalField />
+        <div className="pointer-events-none absolute left-1/2 top-[-20%] h-[640px] w-[900px] -translate-x-1/2 rounded-full bg-segnale/20 blur-[140px]" aria-hidden="true" />
+        <div className={`${fascia} relative pb-20 pt-14 sm:pt-20`}>
+          <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-sm text-white/80 backdrop-blur">
+            <span className="punto-vivo relative inline-block h-1.5 w-1.5 rounded-full bg-wa text-wa" />
+            Fase pilota aperta: due mesi gratis
           </p>
-          <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-4">
-            <Link href="#candidati" className="rounded-lg bg-biro px-6 py-3.5 text-lg font-semibold text-white hover:bg-biro-scuro">
-              Prova gratis per due mesi
-            </Link>
-            <Link href="#come-funziona" className="text-lg font-medium text-biro underline decoration-2 underline-offset-[6px] hover:decoration-evidenziatore">
-              Guarda come funziona
-            </Link>
-          </div>
-          <p className="mt-5 text-[15px] text-grafite">Fase pilota aperta a poche attività. Senza carta di credito.</p>
-        </div>
-        <HeroChat />
-      </section>
-
-      {/* Una giornata: è una sequenza vera, quindi gli orari fanno da numerazione */}
-      <section id="come-funziona" className="scroll-mt-8 bg-white/70 py-20">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <h2 className={h2}>Una giornata qualunque, con Clarillo</h2>
-          <ol className="mt-12 max-w-3xl border-l-2 border-rosso/70">
-            {giornata.map((g) => (
-              <li key={g.ora} className="relative pb-10 pl-8 last:pb-0 sm:grid sm:grid-cols-[9rem_1fr] sm:gap-6 sm:pl-0">
-                <span className="absolute -left-[7px] top-2 h-3 w-3 rounded-full border-2 border-rosso bg-carta sm:hidden" aria-hidden="true" />
-                <p className="font-mano text-xl text-rosso sm:pl-6 sm:text-right">{g.ora}</p>
-                <div>
-                  <p className="text-[1.15rem] leading-relaxed">{g.testo}</p>
-                  {g.appunto && (
-                    <p className="mt-3 inline-block -rotate-1 rounded-md border border-biro/25 bg-white px-3 py-1.5 font-mano text-lg text-biro">
-                      {g.appunto}
-                    </p>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
-
-      {/* Cosa fa */}
-      <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-        <h2 className={`${h2} max-w-2xl`}>Quello che oggi tieni a mente, lo tiene Clarillo</h2>
-        <ul className="mt-12 grid gap-x-12 gap-y-9 md:grid-cols-2">
-          {cosaFa.map(([titolo, testo]) => (
-            <li key={titolo} className="flex gap-4">
-              <Spunta />
-              <div>
-                <h3 className="text-xl font-bold">{titolo}</h3>
-                <p className="mt-1 max-w-md text-[1.08rem] leading-relaxed text-grafite">{testo}</p>
+          <div className="mt-6 grid gap-8 lg:grid-cols-[1.25fr_0.75fr] lg:items-end">
+            <TitoloHero righe={["Ti scrivono mentre lavori.", "Clarillo risponde."]} />
+            <div>
+              <p className="max-w-md text-[1.15rem] leading-relaxed text-white/75">
+                Agenti AI che rispondono ai clienti della tua attività su WhatsApp, tengono in ordine i contatti e ti
+                ricordano chi richiamare. Per le cose importanti chiedono prima a te.
+              </p>
+              <div className="mt-7 flex flex-wrap items-center gap-3">
+                <Link href="#candidati" className="rounded-xl bg-white px-5 py-3 font-semibold text-notte transition-transform hover:scale-[1.03]">
+                  Prova gratis per due mesi
+                </Link>
+                <Link href="#demo" className="rounded-xl border border-white/20 px-5 py-3 font-semibold text-white hover:bg-white/5">
+                  Provalo qui sotto
+                </Link>
               </div>
+            </div>
+          </div>
+
+          <div id="demo" className="mt-16 scroll-mt-24 rounded-[2rem] border border-white/10 bg-notte/60 p-4 backdrop-blur-md sm:p-7">
+            <LiveDemo />
+          </div>
+        </div>
+
+        <div className="relative border-t border-white/10 py-14">
+          <div className={fascia}>
+            <h2 className="max-w-3xl text-[1.6rem] font-bold leading-tight tracking-[-0.025em] text-white sm:text-[2rem]">
+              Per le attività che vivono di richieste.{" "}
+              <span className="text-white/50">Serramenti, fotovoltaico, B&amp;B, agenzie, arredamento, eventi.</span>
+            </h2>
+          </div>
+          <div className="mt-8">
+            <Nastro />
+          </div>
+        </div>
+      </section>
+
+      {/* Una giornata */}
+      <section id="come-funziona" className="scroll-mt-16">
+        <Giornata />
+      </section>
+
+      {/* Il conto */}
+      <section className={`${fascia} py-24`}>
+        <h2 className={`${h2Chiaro} max-w-3xl`}>Quanto ti costa rispondere a mano?</h2>
+        <p className="mt-4 max-w-2xl text-[1.15rem] leading-relaxed text-grafite">
+          Ogni messaggio sono pochi minuti. Messi insieme, sono giornate intere al mese, e clienti che intanto aspettano.
+        </p>
+        <div className="mt-12">
+          <Calcolatore />
+        </div>
+      </section>
+
+      {/* Il team e il controllo */}
+      <section className="scuro relative overflow-hidden">
+        <div className="pointer-events-none absolute -right-40 top-20 h-[500px] w-[500px] rounded-full bg-segnale/10 blur-[120px]" aria-hidden="true" />
+        <div className={`${fascia} relative py-24`}>
+          <h2 className={`${h2Scuro} max-w-3xl`}>Un piccolo team di agenti, guidato dal Manager</h2>
+          <p className="mt-4 max-w-2xl text-[1.15rem] leading-relaxed text-white/70">
+            Tu parli solo con il Manager, in chat: «chi devo richiamare oggi?», «com&apos;è andata la settimana?». Lui
+            mette al lavoro gli agenti giusti. Tocca un reparto per vedere chi c&apos;è.
+          </p>
+          <div className="mt-14">
+            <Team />
+          </div>
+        </div>
+        <div className={`${fascia} relative border-t border-white/10 py-24`}>
+          <h2 className={h2Scuro}>L&apos;ultima parola è tua</h2>
+          <p className="mb-12 mt-4 max-w-2xl text-[1.15rem] leading-relaxed text-white/70">
+            Scegli tu quanto lasciare fare a Clarillo. Prova l&apos;interruttore.
+          </p>
+          <Interruttore />
+        </div>
+      </section>
+
+      {/* Fiducia */}
+      <section className={`${fascia} py-24`}>
+        <h2 className={`${h2Chiaro} max-w-3xl`}>Fatto per non metterti in imbarazzo</h2>
+        <ul className="mt-12 grid gap-10 md:grid-cols-3">
+          {garanzie.map(([t, d]) => (
+            <li key={t} className="border-t-2 border-inchiostro pt-5">
+              <h3 className="text-xl font-bold tracking-[-0.01em]">{t}</h3>
+              <p className="mt-2 text-[1.05rem] leading-relaxed text-grafite">{d}</p>
             </li>
           ))}
         </ul>
-        <p className="mt-12 max-w-2xl text-[1.08rem] text-grafite">
-          In arrivo: post per i social e campagne su Facebook e Instagram, sempre con la tua approvazione prima di spendere.
-        </p>
-      </section>
-
-      {/* Tu decidi */}
-      <section className="bg-inchiostro py-20 text-white">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <h2 className="text-[2rem] font-bold leading-[1.1] tracking-[-0.025em] sm:text-[2.6rem]">L&apos;ultima parola è tua</h2>
-          <p className="mt-4 max-w-2xl text-[1.15rem] leading-relaxed text-white/80">
-            Scegli tu quanto lasciare fare a Clarillo, e cambi idea con un interruttore.
-          </p>
-          <div className="mt-12 grid gap-10 md:grid-cols-2">
-            <div>
-              <p className="inline-block rounded-lg bg-evidenziatore px-3 py-1.5 font-bold text-inchiostro">Sì, fallo</p>
-              <h3 className="mt-4 text-xl font-bold">Con la tua approvazione</h3>
-              <p className="mt-2 max-w-md text-[1.08rem] leading-relaxed text-white/80">
-                Clarillo prepara la risposta, tu la leggi e la approvi. È l&apos;impostazione iniziale, ideale per i primi giorni.
-              </p>
-            </div>
-            <div>
-              <p className="inline-flex items-center gap-3 font-bold">
-                <span className="relative inline-block h-7 w-12 rounded-full bg-inviato" aria-hidden="true">
-                  <span className="absolute left-6 top-1 h-5 w-5 rounded-full bg-white" />
-                </span>
-                Risposta automatica
-              </p>
-              <h3 className="mt-4 text-xl font-bold">In autonomia</h3>
-              <p className="mt-2 max-w-md text-[1.08rem] leading-relaxed text-white/80">
-                Quando ti fidi, accendi l&apos;interruttore: risponde subito e tu rileggi le conversazioni quando vuoi.
-              </p>
-            </div>
-          </div>
-          <p className="mt-12 max-w-2xl border-t border-white/15 pt-6 text-[1.08rem] text-white/80">
-            In entrambi i casi, niente che costi soldi parte senza il tuo ok.
-          </p>
-        </div>
-      </section>
-
-      {/* Per chi */}
-      <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-        <h2 className={h2}>Per le attività che vivono di richieste</h2>
-        <p className="mt-8 max-w-4xl text-[1.6rem] font-semibold leading-snug tracking-[-0.015em] sm:text-[2.1rem]">
-          Serramenti e infissi, fotovoltaico, arredamento, B&amp;B e case vacanza, agenzie immobiliari, matrimoni ed
-          eventi.{" "}
-          <span className="text-grafite">E chiunque riceva più messaggi di quanti riesca a seguire.</span>
-        </p>
       </section>
 
       {/* Prezzi */}
-      <section id="prezzi" className="scroll-mt-8 bg-white/70 py-20">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <h2 className={h2}>Quanto costa</h2>
-
-          <div className="mt-10 max-w-3xl rounded-2xl border-2 border-inchiostro bg-white p-6 sm:p-8">
-            <h3 className="text-2xl font-bold">
-              <span className="evidenziato">Fase pilota: due mesi gratis</span>
-            </h3>
-            <p className="mt-3 text-[1.12rem] leading-relaxed">
-              Cerchiamo poche attività che lo provino sul serio e ci dicano cosa migliorare. Non serve la carta di
-              credito, e alla fine decidi tu se continuare.
+      <section id="prezzi" className={`${fascia} scroll-mt-20 pb-24`}>
+        <h2 className={h2Chiaro}>Quanto costa</h2>
+        <div className="mt-12 grid gap-5 lg:grid-cols-[1.2fr_1fr_1fr]">
+          <div className="bordo-vivo scuro rounded-[1.75rem] p-7 sm:p-8">
+            <p className="text-sm font-medium text-ambra">Adesso</p>
+            <h3 className="mt-2 text-[2rem] font-bold leading-tight tracking-[-0.03em] text-white">Fase pilota: due mesi gratis</h3>
+            <p className="mt-3 text-white/70">
+              Cerchiamo poche attività che lo provino sul serio e ci dicano cosa migliorare. Senza carta di credito: alla
+              fine decidi tu se continuare.
             </p>
-            <Link href="#candidati" className="mt-6 inline-block rounded-lg bg-biro px-5 py-3 font-semibold text-white hover:bg-biro-scuro">
-              Candidati alla fase pilota
+            <Link href="#candidati" className="mt-6 inline-block rounded-xl bg-white px-5 py-3 font-semibold text-notte transition-transform hover:scale-[1.03]">
+              Candidati
             </Link>
           </div>
-
-          <p className="mt-12 text-lg font-semibold">Dopo la prova</p>
-          <div className="mt-4 grid max-w-3xl gap-8 sm:grid-cols-2">
-            <div className="border-t-2 border-inchiostro pt-4">
-              <p className="text-lg font-semibold">Mensile</p>
-              <p className="mt-1 text-[2.6rem] font-extrabold leading-none tracking-[-0.03em] text-biro">
-                99 €<span className="text-lg font-semibold text-grafite"> al mese</span>
+          {[
+            ["Mensile", "99 €", "al mese", "Disdici quando vuoi."],
+            ["Annuale", "799 €", "all'anno", "Circa 67 € al mese: quattro mesi in regalo."],
+          ].map(([nome, prezzo, per, nota]) => (
+            <div key={nome} className="rounded-[1.75rem] border border-inchiostro/10 bg-white p-7 sm:p-8">
+              <p className="font-semibold">{nome}</p>
+              <p className="mt-3 text-[3rem] font-extrabold leading-none tracking-[-0.04em] text-inchiostro">
+                {prezzo}<span className="ml-1 text-lg font-semibold tracking-normal text-grafite">{per}</span>
               </p>
-              <p className="mt-2 text-grafite">Disdici quando vuoi.</p>
+              <p className="mt-3 text-grafite">{nota}</p>
+              <ul className="mt-6 space-y-2 border-t border-inchiostro/10 pt-5 text-[15px]">
+                {["Fino a 10.000 risposte al mese", "Contatti, ricontatti e chat con il Manager", "Assistenza da persone vere", "IVA inclusa"].map((x) => (
+                  <li key={x} className="flex gap-2.5">
+                    <svg viewBox="0 0 16 16" className="mt-1 h-4 w-4 shrink-0 text-segnale-scuro" fill="none" aria-hidden="true">
+                      <path d="M3 8.5l3.2 3L13 4.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                    {x}
+                  </li>
+                ))}
+              </ul>
             </div>
-            <div className="border-t-2 border-inchiostro pt-4">
-              <p className="text-lg font-semibold">Annuale</p>
-              <p className="mt-1 text-[2.6rem] font-extrabold leading-none tracking-[-0.03em] text-biro">
-                799 €<span className="text-lg font-semibold text-grafite"> all&apos;anno</span>
-              </p>
-              <p className="mt-2 text-grafite">Circa 67 € al mese: quattro mesi in regalo.</p>
-            </div>
-          </div>
-          <ul className="mt-8 max-w-3xl space-y-2 text-[1.08rem]">
-            {[
-              "Risposte ai clienti su WhatsApp: fino a 10.000 al mese",
-              "Contatti, ricontatti e chat con Clarillo",
-              "Assistenza diretta, da persone",
-              "Prezzi IVA inclusa",
-            ].map((x) => (
-              <li key={x} className="flex gap-3"><Spunta />{x}</li>
-            ))}
-          </ul>
-          <p className="mt-6 max-w-2xl text-[15px] leading-relaxed text-grafite">
-            Meta fa pagare a parte solo i messaggi verso chi non ti scrive da più di 24 ore: pochi centesimi l&apos;uno,
-            addebitati direttamente da Meta sul tuo account WhatsApp.
-          </p>
+          ))}
         </div>
+        <p className="mt-6 max-w-3xl text-[15px] leading-relaxed text-grafite">
+          Meta fa pagare a parte solo i messaggi verso chi non ti scrive da più di 24 ore: pochi centesimi l&apos;uno,
+          addebitati da Meta sul tuo account WhatsApp.
+        </p>
       </section>
 
       {/* Domande */}
-      <section id="domande" className="mx-auto max-w-6xl scroll-mt-8 px-4 py-20 sm:px-6">
-        <h2 className={h2}>Domande frequenti</h2>
-        <div className="mt-10 max-w-3xl divide-y-2 divide-inchiostro/10 border-y-2 border-inchiostro/10">
-          {domande.map(([d, r]) => (
-            <details key={d} className="group py-5">
-              <summary className="flex cursor-pointer list-none items-start justify-between gap-6 text-[1.2rem] font-semibold [&::-webkit-details-marker]:hidden">
-                {d}
-                <span className="mt-1 text-2xl leading-none text-biro transition-transform group-open:rotate-45 motion-reduce:transition-none" aria-hidden="true">+</span>
-              </summary>
-              <p className="mt-3 max-w-2xl text-[1.08rem] leading-relaxed text-grafite">{r}</p>
-            </details>
-          ))}
+      <section id="domande" className={`${fascia} scroll-mt-20 pb-24`}>
+        <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr]">
+          <h2 className={h2Chiaro}>Domande frequenti</h2>
+          <div className="divide-y divide-inchiostro/10 border-y border-inchiostro/10">
+            {domande.map(([d, r]) => (
+              <details key={d} className="group py-5">
+                <summary className="flex cursor-pointer list-none items-start justify-between gap-6 text-[1.15rem] font-semibold [&::-webkit-details-marker]:hidden">
+                  {d}
+                  <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full border border-inchiostro/15 text-segnale-scuro transition-transform group-open:rotate-45 motion-reduce:transition-none" aria-hidden="true">+</span>
+                </summary>
+                <p className="mt-3 max-w-2xl text-[1.05rem] leading-relaxed text-grafite">{r}</p>
+              </details>
+            ))}
+          </div>
         </div>
       </section>
 
       {/* Candidatura */}
-      <section id="candidati" className="mx-auto max-w-6xl scroll-mt-8 px-4 pt-4 sm:px-6">
-        <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr]">
+      <section id="candidati" className="scuro relative scroll-mt-16 overflow-hidden">
+        <div className="pointer-events-none absolute -left-40 bottom-0 h-[500px] w-[600px] rounded-full bg-segnale/15 blur-[130px]" aria-hidden="true" />
+        <div className={`${fascia} relative grid gap-12 py-24 lg:grid-cols-[0.85fr_1.15fr]`}>
           <div>
-            <h2 className={h2}>Candidati alla fase pilota</h2>
-            <p className="mt-5 max-w-md text-[1.15rem] leading-relaxed">
+            <h2 className={h2Scuro}>Candidati alla fase pilota</h2>
+            <p className="mt-5 max-w-md text-[1.15rem] leading-relaxed text-white/70">
               Raccontaci in due righe la tua attività. Ti scriviamo noi per capire se Clarillo fa al caso tuo.
             </p>
-            <p className="mt-8 max-w-xs -rotate-2 font-mano text-xl leading-snug text-biro">
-              due mesi gratis, poi decidi tu
-            </p>
+            <ol className="mt-10 space-y-4 text-white/80">
+              {["Ci racconti come lavori", "Prepariamo insieme il profilo e colleghiamo WhatsApp", "Due mesi gratis, poi decidi tu"].map((t, i) => (
+                <li key={t} className="flex items-center gap-4">
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-white/20 font-mono text-sm text-white">{i + 1}</span>
+                  {t}
+                </li>
+              ))}
+            </ol>
           </div>
           <LeadForm />
         </div>

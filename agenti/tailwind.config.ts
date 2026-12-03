@@ -6,9 +6,16 @@ export default {
     extend: {
       fontFamily: {
         sans: ['"Bricolage Grotesque Variable"', "system-ui", "sans-serif"],
-        mano: ['"Kalam"', "cursive"],
+        mono: ['"Geist Mono"', "ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
       },
       colors: {
+        // Sito: la notte in cui arrivano i messaggi, il segnale dell'agente, il verde dell'inviato, l'ambra del "sì, fallo".
+        notte: { DEFAULT: "#0A1024", 2: "#111A36", 3: "#1A2550" },
+        luce: "#F3F5FA",
+        segnale: { DEFAULT: "#6B93FF", scuro: "#3D63E0" },
+        wa: "#2FD17C",
+        ambra: "#FFB547",
+        nebbia: "#8C97B8",
         // Il quaderno: carta, quadretti, biro, evidenziatore, penna rossa.
         carta: "#F6F8FA",
         quadretti: "#E3E9F1",
