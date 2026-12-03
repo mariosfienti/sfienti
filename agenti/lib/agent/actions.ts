@@ -56,6 +56,12 @@ export async function executeAction(actionId: string) {
         if (action.agent === "follow_up" && action.payload.contact_id) {
           await closeFollowUp(action.payload.contact_id, true);
         }
+        if (action.payload.quote_id) {
+          await db.from("quotes").update({ status: "inviato" }).eq("id", action.payload.quote_id).eq("status", "bozza");
+          if (action.payload.contact_id) {
+            await db.from("contacts").update({ stage: "preventivo" }).eq("id", action.payload.contact_id).in("stage", ["nuovo", "contattato"]);
+          }
+        }
         break;
       }
       case "publish_post":

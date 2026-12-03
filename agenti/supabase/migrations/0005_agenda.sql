@@ -18,6 +18,11 @@ create table appointments (
 );
 create index on appointments (business_id, starts_at);
 
+-- Due appuntamenti confermati non possono sovrapporsi, nemmeno se creati nello stesso istante.
+create extension if not exists btree_gist;
+alter table appointments add constraint appuntamenti_non_sovrapposti
+  exclude using gist (business_id with =, tstzrange(starts_at, ends_at) with &&) where (status = 'confermato');
+
 alter table appointments enable row level security;
 create policy "membri" on appointments for all using (is_member(business_id)) with check (is_member(business_id));
 

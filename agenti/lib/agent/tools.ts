@@ -4,6 +4,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { AGENT_IDS } from "./catalog";
 import { bookAppointment, describeSlot, listAppointments, SlotTakenError } from "./agenda";
 import { proposeReviewRequest } from "./reviews";
+import { cleanItems, createQuote, euro, proposeSendQuote, quoteUrl, totals } from "@/lib/quotes";
+import { createPage, pageUrl } from "@/lib/pages";
+import { coerce, fieldKey, readFields } from "@/lib/crm-fields";
 
 /**
  * Strumenti dell'agente. Regola d'oro: gli strumenti che LEGGONO o scrivono nel CRM
@@ -23,7 +26,7 @@ export function buildTools(businessId: string) {
     run: async () => {
       const { data, error } = await db
         .from("businesses")
-        .select("name, sector, area, tone, profile, credits, plan")
+        .select("name, sector, area, tone, profile, credits, plan, custom_fields")
         .eq("id", businessId)
         .single();
       if (error) throw error;
@@ -64,11 +67,24 @@ export function buildTools(businessId: string) {
         .string()
         .optional()
         .describe("Giorno del prossimo ricontatto, formato YYYY-MM-DD. Quel giorno il sistema prepara un messaggio da approvare."),
+      custom: z
+        .record(z.string(), z.string())
+        .optional()
+        .describe("Campi personalizzati della scheda (vedi get_business_profile → custom_fields), per chiave: es. {\"metri_quadri\": \"80\"}"),
     }),
-    run: async (input) => {
+    run: async ({ custom, ...input }) => {
+      let customData: Record<string, unknown> | undefined;
+      if (custom && Object.keys(custom).length) {
+        const { data: b } = await db.from("businesses").select("custom_fields").eq("id", businessId).single();
+        const fields = readFields(b?.custom_fields);
+        const { data: prev } = await db.from("contacts").select("custom").eq("business_id", businessId).eq("phone", input.phone).maybeSingle();
+        const merged: Record<string, unknown> = { ...(prev?.custom ?? {}) };
+        for (const f of fields) if (custom[f.key] !== undefined) merged[f.key] = coerce(f.type, custom[f.key]);
+        customData = merged;
+      }
       const { data, error } = await db
         .from("contacts")
-        .upsert({ business_id: businessId, ...input }, { onConflict: "business_id,phone" })
+        .upsert({ business_id: businessId, ...input, ...(customData ? { custom: customData } : {}) }, { onConflict: "business_id,phone" })
         .select("id")
         .single();
       if (error) throw error;
@@ -219,9 +235,92 @@ export function buildTools(businessId: string) {
     },
   });
 
+  // ───────────── Preventivi ─────────────
+  const createQuoteTool = betaZodTool({
+    name: "create_quote",
+    description:
+      "Crea un preventivo (bozza) con le voci e i prezzi del listino nel profilo: non inventare prezzi. " +
+      "Restituisce il link alla pagina del preventivo. Con send=true prepara anche l'invio su WhatsApp, da approvare.",
+    inputSchema: z.object({
+      title: z.string().describe("Es. 'Sostituzione 4 finestre PVC'"),
+      phone: z.string().optional().describe("Telefono del cliente (deve essere già nei contatti)"),
+      items: z.array(z.object({
+        descrizione: z.string(),
+        quantita: z.number().positive(),
+        prezzo: z.number().nonnegative().describe("Prezzo unitario IVA inclusa, in euro"),
+      })).min(1),
+      vat_rate: z.number().optional().describe("Aliquota IVA: 22 di solito, 10 per ristrutturazioni e posa, 4 in casi particolari"),
+      notes: z.string().optional().describe("Condizioni, tempi di consegna, cosa è escluso"),
+      valid_days: z.number().int().min(1).max(180).optional(),
+      send: z.boolean().optional(),
+    }),
+    run: async ({ title, phone, items, vat_rate, notes, valid_days, send }) => {
+      let contactId: string | null = null;
+      if (phone) {
+        const { data } = await db.from("contacts").select("id").eq("business_id", businessId).eq("phone", phone).maybeSingle();
+        contactId = data?.id ?? null;
+      }
+      const clean = cleanItems(items);
+      if (!clean.length) return "Nessuna voce valida nel preventivo.";
+      const q = await createQuote({ businessId, title, items: clean, contactId, notes, validDays: valid_days, vatRate: vat_rate });
+      const t = totals(clean, vat_rate ?? 22);
+      let msg = `Preventivo n. ${q.number} creato: totale ${euro(t.totale)} IVA inclusa. Link: ${quoteUrl(q.public_token)}`;
+      if (send) {
+        const r = await proposeSendQuote(businessId, q.id);
+        msg += r.ok ? ". Invio su WhatsApp pronto da approvare." : `. Invio non preparato: ${r.reason}.`;
+      }
+      return msg;
+    },
+  });
+
+  // ───────────── Pagine ─────────────
+  const createPageTool = betaZodTool({
+    name: "create_page",
+    description:
+      "Crea una landing page (con modulo contatti) o un articolo di blog, ospitati su Clarillo. La pagina nasce NON pubblicata: " +
+      "il titolare la rilegge e la pubblica dalla sezione Pagine. Per gli articoli scrivi in markdown semplice (## titoli, elenchi, **grassetto**).",
+    inputSchema: z.object({
+      kind: z.enum(["landing", "article"]),
+      title: z.string(),
+      headline: z.string().optional().describe("Landing: titolo grande"),
+      sub: z.string().optional().describe("Landing: sottotitolo"),
+      bullets: z.array(z.string()).max(6).optional().describe("Landing: vantaggi"),
+      offer: z.string().optional().describe("Landing: offerta, solo se presente nel profilo"),
+      cta: z.string().optional().describe("Landing: testo del bottone, es. 'Chiedi il sopralluogo gratuito'"),
+      markdown: z.string().optional().describe("Articolo: testo completo"),
+      excerpt: z.string().optional().describe("Articolo: riassunto di una frase"),
+    }),
+    run: async ({ kind, title, headline, sub, bullets, offer, cta, markdown, excerpt }) => {
+      const body = kind === "landing"
+        ? { headline: headline || title, sub, bullets, offer, cta }
+        : { markdown: markdown ?? "", excerpt };
+      if (kind === "article" && !markdown) return "Manca il testo dell'articolo.";
+      const p = await createPage({ businessId, kind, title, body });
+      return `Pagina creata, non ancora pubblicata. Anteprima: ${pageUrl(p.slug)} (visibile al pubblico solo dopo la pubblicazione).`;
+    },
+  });
+
+  // ───────────── CRM su misura ─────────────
+  const addCrmField = betaZodTool({
+    name: "add_crm_field",
+    description: "Aggiunge un campo alla scheda contatto (es. 'Metri quadri', 'Data matrimonio', 'Budget'). Usalo quando il titolare lo chiede.",
+    inputSchema: z.object({ label: z.string().max(40), type: z.enum(["testo", "numero", "data", "si_no"]) }),
+    run: async ({ label, type }) => {
+      const { data: b } = await db.from("businesses").select("custom_fields").eq("id", businessId).single();
+      const fields = readFields(b?.custom_fields);
+      const key = fieldKey(label);
+      if (fields.some((f) => f.key === key)) return `Il campo "${label}" esiste già (chiave ${key}).`;
+      if (fields.length >= 20) return "Ci sono già 20 campi personalizzati: è il massimo.";
+      const { error } = await db.from("businesses").update({ custom_fields: [...fields, { key, label, type }] }).eq("id", businessId);
+      if (error) throw error;
+      return `Campo "${label}" aggiunto (chiave ${key}). Lo compili con upsert_contact → custom.`;
+    },
+  });
+
   return {
     /** Tutti gli strumenti: per la chat tra titolare e Manager. */
-    manager: [getBusinessProfile, searchContacts, upsertContact, saveDraft, proposeAction, listAgenda, book("manager"), cancelAppointment, requestReview],
+    manager: [getBusinessProfile, searchContacts, upsertContact, saveDraft, proposeAction, listAgenda, book("manager"), cancelAppointment, requestReview,
+      createQuoteTool, createPageTool, addCrmField],
     /** Strumenti ridotti per chi risponde ai clienti finali. */
     customer: [getBusinessProfile, upsertContact, proposeAction, busySlots, book("whatsapp_reply")],
   };

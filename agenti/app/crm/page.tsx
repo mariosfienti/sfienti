@@ -50,7 +50,13 @@ export default async function Crm({ searchParams }: { searchParams: Promise<Sear
     <>
       <Nav current="/crm" />
       <main className="mx-auto max-w-6xl px-4 py-6">
-        <h1 className="text-2xl font-bold">Contatti</h1>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h1 className="text-2xl font-bold">Contatti</h1>
+          <div className="flex gap-4 text-sm text-neutral-500">
+            <Link href="/crm/importa" className="underline">Importa da Excel</Link>
+            <Link href="/crm/campi" className="underline">Personalizza la scheda</Link>
+          </div>
+        </div>
 
         <div className="mt-4 flex flex-wrap gap-2">
           <Link href="/crm" className={tab(!fase && !filtro)}>Tutti · {all?.length ?? 0}</Link>

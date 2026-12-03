@@ -5,6 +5,7 @@ import Nav from "@/components/Nav";
 import { deleteContact, updateContact } from "../actions";
 import { STAGES } from "../stages";
 import { formatDate, formatDateTime, formatPhone, toDateInput } from "../format";
+import { readFields } from "@/lib/crm-fields";
 
 const WHO: Record<string, string> = { customer: "Cliente", assistant: "Agente", business: "Tu", user: "Tu" };
 
@@ -60,6 +61,25 @@ export default async function ContactPage({ params }: { params: Promise<{ id: st
               Ricontattare il
               <input name="next_follow_up_at" type="date" defaultValue={toDateInput(c.next_follow_up_at)} className={input} />
             </label>
+            {readFields(business.custom_fields).map((f) => {
+              const v = (c.custom ?? {})[f.key];
+              return f.type === "si_no" ? (
+                <label key={f.key} className="flex items-center gap-2">
+                  <input type="checkbox" name={`custom_${f.key}`} defaultChecked={v === true} /> {f.label}
+                </label>
+              ) : (
+                <label key={f.key} className="block">
+                  {f.label}
+                  <input
+                    name={`custom_${f.key}`}
+                    type={f.type === "data" ? "date" : "text"}
+                    inputMode={f.type === "numero" ? "decimal" : undefined}
+                    defaultValue={v == null ? "" : String(v)}
+                    className={input}
+                  />
+                </label>
+              );
+            })}
             <label className="block">
               Note
               <textarea name="notes" rows={5} defaultValue={c.notes ?? ""} className={input} />

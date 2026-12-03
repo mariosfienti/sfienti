@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/supabase/server";
 import { isStage } from "./stages";
+import { normalizePhone } from "@/lib/phone";
+import { coerce, readFields } from "@/lib/crm-fields";
 import { proposeReviewRequest } from "@/lib/agent/reviews";
 
 // Tutte le scritture usano il client dell'utente: le RLS garantiscono
@@ -13,15 +15,6 @@ const text = (f: FormData, k: string) => {
   const v = String(f.get(k) ?? "").trim();
   return v === "" ? null : v;
 };
-
-/** Normalizza un numero italiano nel formato usato da WhatsApp: 393331234567. */
-function normalizePhone(raw: string) {
-  let p = raw.replace(/[^\d+]/g, "");
-  if (p.startsWith("+")) p = p.slice(1);
-  else if (p.startsWith("00")) p = p.slice(2);
-  else if (p.startsWith("3") && p.length === 10) p = "39" + p; // cellulare italiano senza prefisso
-  return p;
-}
 
 export async function createContact(formData: FormData) {
   const { supabase, business } = await getSession();
@@ -56,6 +49,14 @@ export async function updateContact(formData: FormData) {
   const stage = formData.get("stage");
   const followUp = text(formData, "next_follow_up_at");
 
+  // Campi personalizzati: si parte dai valori salvati, così quelli di campi tolti non si perdono.
+  const fields = readFields(business.custom_fields);
+  const { data: prev } = await supabase.from("contacts").select("custom").eq("id", id).eq("business_id", business.id).maybeSingle();
+  const custom: Record<string, unknown> = { ...(prev?.custom ?? {}) };
+  for (const f of fields) {
+    custom[f.key] = f.type === "si_no" ? formData.get(`custom_${f.key}`) === "on" : coerce(f.type, String(formData.get(`custom_${f.key}`) ?? ""));
+  }
+
   const { error } = await supabase
     .from("contacts")
     .update({
@@ -65,6 +66,7 @@ export async function updateContact(formData: FormData) {
       ...(isStage(stage) ? { stage } : {}),
       // Solo il giorno: mezzogiorno UTC evita che il fuso orario lo sposti al giorno prima o dopo.
       next_follow_up_at: followUp ? `${followUp}T12:00:00Z` : null,
+      custom,
     })
     .eq("id", id);
   if (error) throw error;

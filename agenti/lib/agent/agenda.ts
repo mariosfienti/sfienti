@@ -28,8 +28,8 @@ export async function listAppointments(businessId: string, from = todayInRome(),
 }
 
 export class SlotTakenError extends Error {
-  constructor(public conflict: Appointment) {
-    super(`Orario occupato: c'è già "${conflict.title}" (${formatRome(conflict.starts_at)})`);
+  constructor(public conflict: Appointment | null) {
+    super(conflict ? `Orario occupato: c'è già "${conflict.title}" (${formatRome(conflict.starts_at)})` : "Orario appena occupato da un altro appuntamento");
   }
 }
 
@@ -78,6 +78,7 @@ export async function bookAppointment(opts: {
     })
     .select("id")
     .single();
+  if (error?.code === "23P01") throw new SlotTakenError(null);
   if (error) throw error;
   return { id: data.id as string, starts_at: starts, ends_at: ends };
 }

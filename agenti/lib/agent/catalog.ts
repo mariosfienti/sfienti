@@ -19,15 +19,15 @@ export const AGENTS: AgentDef[] = [
   { id: "messenger_reply", name: "Risposte Messenger", department: "vendite", description: "Risponde su Facebook Messenger.", ready: false },
   { id: "lead_qualifier", name: "Qualifica contatti", department: "vendite", description: "Capisce budget, tempi e bisogno e aggiorna il CRM.", ready: true },
   { id: "follow_up", name: "Follow-up", department: "vendite", description: "Ricontatta chi non ha risposto o ha un preventivo aperto.", ready: true },
-  { id: "quotes", name: "Preventivi", department: "vendite", description: "Prepara bozze di preventivo dal listino.", ready: false },
+  { id: "quotes", name: "Preventivi", department: "vendite", description: "Prepara preventivi dal listino, con una pagina che il cliente apre e accetta.", ready: true },
   { id: "booking", name: "Appuntamenti", department: "vendite", description: "Propone orari liberi ai clienti e fissa gli appuntamenti in agenda.", ready: true },
   { id: "phone", name: "Agente telefonico", department: "vendite", description: "Chiama e risponde al telefono (componente a pagamento).", ready: false },
   // Marketing
   { id: "strategist", name: "Stratega", department: "marketing", description: "Costruisce il piano di 4 settimane dagli obiettivi.", ready: true },
   { id: "competitor_watch", name: "Analisi concorrenti", department: "marketing", description: "Studia le inserzioni dei concorrenti locali (Meta Ad Library).", ready: false },
   { id: "copywriter", name: "Copywriter", department: "marketing", description: "Scrive testi per annunci, post, email.", ready: true },
-  { id: "landing", name: "Landing page", department: "marketing", description: "Crea pagine con form e le pubblica su WordPress/Wix/Shopify.", ready: false },
-  { id: "blog", name: "Articoli blog", department: "marketing", description: "Scrive articoli SEO.", ready: false },
+  { id: "landing", name: "Landing page", department: "marketing", description: "Crea landing page con modulo contatti, ospitate su Clarillo; le pubblichi tu.", ready: true },
+  { id: "blog", name: "Articoli blog", department: "marketing", description: "Scrive articoli per farti trovare su Google, pubblicati nelle tue pagine Clarillo.", ready: true },
   { id: "email_marketing", name: "Email marketing", department: "marketing", description: "Newsletter e sequenze email.", ready: false },
   { id: "promo_whatsapp", name: "Promo WhatsApp", department: "marketing", description: "Invia promozioni con template approvati da Meta.", ready: false },
   { id: "analyst", name: "Analista numeri", department: "marketing", description: "Legge i numeri e propone azioni.", ready: false },
@@ -46,7 +46,7 @@ export const AGENTS: AgentDef[] = [
   // Operativo
   { id: "inbox", name: "Posta", department: "operativo", description: "Smista le email e prepara le risposte.", ready: false },
   { id: "calendar", name: "Calendario", department: "operativo", description: "Agenda degli appuntamenti, visibile anche in Google Calendar e sul calendario di iPhone.", ready: true },
-  { id: "crm_builder", name: "CRM su misura", department: "operativo", description: "Crea campi e fasi del CRM da una richiesta o da un Excel.", ready: false },
+  { id: "crm_builder", name: "CRM su misura", department: "operativo", description: "Aggiunge campi alla scheda contatto e importa i clienti da Excel.", ready: true },
   { id: "reminders", name: "Promemoria", department: "operativo", description: "Ogni mattina ti manda un'email con appuntamenti, ricontatti e cose da approvare.", ready: true },
 ];
 

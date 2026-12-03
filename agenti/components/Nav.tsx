@@ -4,6 +4,8 @@ const links = [
   { href: "/dashboard", label: "Dashboard" },
   { href: "/crm", label: "Contatti" },
   { href: "/agenda", label: "Agenda" },
+  { href: "/preventivi", label: "Preventivi" },
+  { href: "/pagine", label: "Pagine" },
   { href: "/profilo", label: "Profilo" },
 ];
 

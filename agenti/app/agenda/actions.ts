@@ -22,7 +22,7 @@ export async function createAppointment(formData: FormData) {
   // Il contatto scelto deve essere di questa attività: lo verifico con il client dell'utente (RLS).
   let contactId = text(formData, "contact_id");
   if (contactId) {
-    const { data } = await supabase.from("contacts").select("id").eq("id", contactId).maybeSingle();
+    const { data } = await supabase.from("contacts").select("id").eq("id", contactId).eq("business_id", business.id).maybeSingle();
     contactId = data?.id ?? null;
   }
 
