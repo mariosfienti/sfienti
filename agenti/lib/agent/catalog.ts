@@ -47,7 +47,7 @@ export const AGENTS: AgentDef[] = [
   { id: "inbox", name: "Posta", department: "operativo", description: "Smista le email e prepara le risposte.", ready: false },
   { id: "calendar", name: "Calendario", department: "operativo", description: "Gestisce agenda e promemoria.", ready: false },
   { id: "crm_builder", name: "CRM su misura", department: "operativo", description: "Crea campi e fasi del CRM da una richiesta o da un Excel.", ready: false },
-  { id: "reminders", name: "Promemoria", department: "operativo", description: "Avvisa il titolare di scadenze e cose da approvare.", ready: true },
+  { id: "reminders", name: "Promemoria", department: "operativo", description: "Avvisa il titolare di scadenze e cose da approvare.", ready: false },
 ];
 
 export const AGENT_IDS = AGENTS.map((a) => a.id) as [string, ...string[]];

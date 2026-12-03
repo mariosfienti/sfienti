@@ -115,7 +115,7 @@ export default function Home() {
           <h2 className={`${h2Scuro} max-w-3xl`}>Un piccolo team di agenti, guidato dal Manager</h2>
           <p className="mt-4 max-w-2xl text-[1.15rem] leading-relaxed text-white/70">
             Tu parli solo con il Manager, in chat: «chi devo richiamare oggi?», «com&apos;è andata la settimana?». Lui
-            mette al lavoro gli agenti giusti. Tocca un reparto per vedere chi c&apos;è.
+            mette al lavoro gli agenti giusti. Tocca un agente per vedere cosa fa.
           </p>
           <div className="mt-14">
             <Team />
