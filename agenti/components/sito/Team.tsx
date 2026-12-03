@@ -54,6 +54,15 @@ const TESTI: Record<string, { nome: string; reparto: string; cosa: string; esemp
       { chi: "cliente", testo: "Grazie, ci sarò!" },
     ],
   },
+  quotes: {
+    nome: "Preventivi",
+    reparto: "Vendite",
+    cosa: "Prepara il preventivo dal tuo listino. Il cliente lo apre da un link e lo accetta con un tocco.",
+    esempio: [
+      { chi: "tu", testo: "Fai un preventivo a Luca per l'impianto elettrico di 90 m²." },
+      { chi: "clarillo", testo: "Pronto: 7.200 € IVA inclusa, valido 30 giorni. Lo mando a Luca su WhatsApp?" },
+    ],
+  },
   strategist: {
     nome: "Stratega",
     reparto: "Marketing",
@@ -72,6 +81,30 @@ const TESTI: Record<string, { nome: string; reparto: string; cosa: string; esemp
       { chi: "clarillo", testo: "Cambiare le finestre quest'anno ti costa meno di quanto pensi. Ecco come funziona…" },
     ],
   },
+  landing: {
+    nome: "Landing page",
+    reparto: "Marketing",
+    cosa: "Crea una pagina con la tua offerta e un modulo contatti: chi lo compila finisce nei tuoi contatti.",
+    esempio: [
+      { chi: "tu", testo: "Fammi una pagina per la promo sulla pulizia dei denti." },
+      { chi: "clarillo", testo: "La pagina «Igiene a 60 € fino a marzo» è pronta, con il modulo per prenotare. La pubblico?" },
+    ],
+  },
+  email_marketing: {
+    nome: "Newsletter",
+    reparto: "Marketing",
+    cosa: "Scrive le email per i tuoi clienti e le manda, con il tuo ok, solo a chi ha accettato di riceverle.",
+    esempio: [
+      { chi: "tu", testo: "Prepara una newsletter per le promo di dicembre." },
+      { chi: "clarillo", testo: "Fatto: «A dicembre -20% sui trattamenti viso». Parte a 184 clienti quando dici sì." },
+    ],
+  },
+  analyst: {
+    nome: "Analista",
+    reparto: "Marketing",
+    cosa: "Ogni lunedì ti manda i numeri della settimana e ti dice cosa fare per primo.",
+    esempio: [{ chi: "clarillo", testo: "Questa settimana 14 contatti nuovi (+40%). 3 preventivi aspettano risposta da 5 giorni: li ricontatto?" }],
+  },
   social_planner: {
     nome: "Piano editoriale",
     reparto: "Social",
@@ -81,11 +114,28 @@ const TESTI: Record<string, { nome: string; reparto: string; cosa: string; esemp
       { chi: "clarillo", testo: "Martedì: il prima e dopo del cantiere di Foligno. Giovedì: le tre domande che ti fanno di più…" },
     ],
   },
+  image_maker: {
+    nome: "Immagini",
+    reparto: "Social",
+    cosa: "Crea le immagini per i tuoi post e annunci, nel formato giusto per ogni social.",
+    esempio: [
+      { chi: "tu", testo: "Mi serve un'immagine per il post sui trattamenti viso." },
+      { chi: "clarillo", testo: "Eccola, in formato quadrato per Instagram. La allego al post di giovedì?" },
+    ],
+  },
 };
 
-const ATTIVI = AGENTS.filter((a) => a.ready && TESTI[a.id]).map((a) => ({ id: a.id, ...TESTI[a.id] }));
+// Gli agenti dello stesso reparto stanno vicini sul cerchio: vendite, operativo, marketing, social.
+const ORDINE = [
+  "whatsapp_reply", "lead_qualifier", "booking", "quotes", "follow_up", "reminders",
+  "strategist", "copywriter", "landing", "email_marketing", "analyst",
+  "social_planner", "image_maker", "reviews",
+];
+const ATTIVI = ORDINE.filter((id) => TESTI[id])
+  .filter((id) => AGENTS.some((a) => a.id === id && a.ready))
+  .map((id) => ({ id, ...TESTI[id] }));
 
-const C = 300, R = 175;
+const C = 360, R = 232;
 const punto = (i: number) => {
   const a = ((-90 + (i * 360) / ATTIVI.length) * Math.PI) / 180;
   return { x: C + R * Math.cos(a), y: C + R * Math.sin(a), cos: Math.cos(a), sin: Math.sin(a) };
@@ -109,8 +159,8 @@ export default function Team() {
 
   return (
     <div ref={ref} className="grid items-center gap-10 lg:grid-cols-[1.05fr_0.95fr]">
-      <div className="relative mx-auto w-full max-w-[540px]">
-        <svg viewBox="-40 0 680 600" className="h-auto w-full" role="group" aria-label="Il Manager al centro e gli agenti che lavorano per te">
+      <div className="relative mx-auto w-full max-w-[600px]">
+        <svg viewBox="-60 40 840 640" className="h-auto w-full" role="group" aria-label="Il Manager al centro e gli agenti che lavorano per te">
           <defs>
             <radialGradient id="alone" cx="50%" cy="50%" r="50%">
               <stop offset="0%" stopColor="#6B93FF" stopOpacity="0.35" />
@@ -118,14 +168,14 @@ export default function Team() {
             </radialGradient>
           </defs>
           <circle cx={C} cy={C} r={R} fill="none" stroke="rgba(255,255,255,0.07)" strokeDasharray="2 7" />
-          <circle cx={C} cy={C} r={130} fill="url(#alone)" />
+          <circle cx={C} cy={C} r={170} fill="url(#alone)" />
 
           {ATTIVI.map((a, i) => {
             const p = punto(i);
             const attivo = i === sel;
             // etichetta fuori dal cerchio, allineata dal lato giusto
-            const lx = p.x + p.cos * 38, ly = p.y + p.sin * 38;
-            const ancora = Math.abs(p.cos) < 0.2 ? "middle" : p.cos > 0 ? "start" : "end";
+            const lx = p.x + p.cos * 34, ly = p.y + p.sin * 30;
+            const ancora = Math.abs(p.cos) < 0.25 ? "middle" : p.cos > 0 ? "start" : "end";
             return (
               <g key={a.id}>
                 <line x1={C} y1={C} x2={p.x} y2={p.y} stroke={attivo ? "rgba(107,147,255,0.55)" : "rgba(255,255,255,0.09)"} strokeWidth={attivo ? 1.5 : 1} />
@@ -151,7 +201,7 @@ export default function Team() {
                     stroke={attivo ? "#B6F3D2" : "rgba(47,209,124,0.55)"} strokeWidth="1.5"
                     style={{ transition: "r .35s cubic-bezier(.3,1.4,.5,1), fill .3s" }}
                   />
-                  <text x={lx} y={ly} textAnchor={ancora} dominantBaseline="middle" fontSize="18"
+                  <text x={lx} y={ly} textAnchor={ancora} dominantBaseline="middle" fontSize="17"
                     fontWeight={attivo ? 700 : 500} fill={attivo ? "#FFFFFF" : "rgba(233,237,248,0.6)"} className="select-none font-sans">
                     {a.nome}
                   </text>
