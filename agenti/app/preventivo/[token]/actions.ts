@@ -4,6 +4,7 @@ import { ownerEmail } from "@/lib/owner";
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { escapeHtml, sendEmail } from "@/lib/email";
+import { notify } from "@/lib/push";
 
 /** Il cliente accetta dalla pagina pubblica: basta il link segreto, nessun login. */
 export async function acceptQuote(formData: FormData) {
@@ -33,5 +34,10 @@ export async function acceptQuote(formData: FormData) {
       html: `<p><b>${chi}</b> ha accettato il preventivo n. ${q.number} (${escapeHtml(q.title)}).</p><p>Il contatto ora è segnato come "Vinto".</p>`,
     }).catch((e) => console.error("email accettazione", e));
   }
+  await notify(q.business_id, "preventivi", {
+    title: `Preventivo n. ${q.number} accettato`,
+    body: `${c?.name || (c?.phone ? `+${c.phone}` : "Il cliente")} ha accettato: ${q.title}`,
+    url: "/preventivi",
+  });
   revalidatePath(`/preventivo/${token}`);
 }

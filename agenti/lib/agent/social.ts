@@ -3,6 +3,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { spendCredits } from "@/lib/credits";
 import { getMetaCredentials, sendSocialMessage, socialProfileName, type MetaEvent, type SocialChannel } from "@/lib/channels/meta";
 import { runAgent } from "./orchestrator";
+import { notifyApprovalLater } from "@/lib/push";
+import { notify } from "@/lib/push";
 
 const client = new Anthropic();
 
@@ -32,6 +34,7 @@ export async function handleSocialMessage(ev: Extract<MetaEvent, { kind: "messag
       .single();
     if (error) throw error;
     contact = data;
+    void notify(business.id, "contatti", { title: `Nuovo contatto su ${ev.channel === "instagram" ? "Instagram" : "Messenger"}${name ? `: ${name}` : ""}`, body: ev.text, url: "/crm" });
   }
 
   const { data: conv, error: e2 } = await db
@@ -59,6 +62,7 @@ export async function handleSocialMessage(ev: Extract<MetaEvent, { kind: "messag
       title: `Rispondi su ${ev.channel === "instagram" ? "Instagram" : "Messenger"} a ${c?.name ?? "un cliente"}`,
       payload: { channel: ev.channel, to: ev.senderId, text: reply, contact_id: contact.id },
     });
+    notifyApprovalLater(business.id, `Risposta pronta per ${c?.name ?? "un cliente"} su ${ev.channel === "instagram" ? "Instagram" : "Messenger"}.`);
   }
 }
 
@@ -104,4 +108,5 @@ export async function handleComment(ev: Extract<MetaEvent, { kind: "comment" }>)
     title: `Rispondi al commento di ${ev.authorName ?? "un utente"} su ${ev.channel === "instagram" ? "Instagram" : "Facebook"}`,
     payload: { channel: ev.channel, comment_id: ev.commentId, text: reply, original: ev.text.slice(0, 500), author: ev.authorName ?? null },
   });
+  notifyApprovalLater(business.id, `Nuovo commento di ${ev.authorName ?? "un utente"}: la risposta è pronta.`);
 }

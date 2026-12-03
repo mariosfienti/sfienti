@@ -14,6 +14,8 @@ import { generateImage, ImagesNotConfiguredError } from "@/lib/images";
 import { InsufficientCreditsError } from "@/lib/credits";
 import { searchCompetitorAds } from "@/lib/ads/ad-library";
 import { campaignTitle, metaCampaignResults, pauseMetaCampaign, proposeMetaCampaign } from "@/lib/ads/meta-ads";
+import { notifyApprovalLater } from "@/lib/push";
+import { notify } from "@/lib/push";
 
 /**
  * Strumenti dell'agente. Regola d'oro: gli strumenti che LEGGONO o scrivono nel CRM
@@ -181,6 +183,8 @@ export function buildTools(businessId: string, ctx: { contactId?: string; custom
         .select("id")
         .single();
       if (error) throw error;
+      // Dalla chat col Manager il titolare è già lì; dalle conversazioni coi clienti va avvisato.
+      if (ctx.customerPhone || ctx.contactId) notifyApprovalLater(businessId, title);
       return `Azione proposta (${data.id}): in attesa che il titolare dica "sì, fallo".`;
     },
   });
@@ -238,6 +242,9 @@ export function buildTools(businessId: string, ctx: { contactId?: string; custom
           const a = await bookAppointment({
             businessId, date, time, durationMinutes: duration_minutes, title, contactId, location, notes, createdBy,
           });
+          if (createdBy !== "manager") {
+            void notify(businessId, "appuntamenti", { title: "Nuovo appuntamento", body: `${describeSlot(a)}: ${title}`, url: "/agenda" });
+          }
           return `Appuntamento fissato: ${describeSlot(a)} (${a.id}). Il titolare lo vede in Agenda.`;
         } catch (e) {
           if (e instanceof SlotTakenError) return `${e.message}. Proponi un altro orario.`;
@@ -504,6 +511,7 @@ export function buildTools(businessId: string, ctx: { contactId?: string; custom
       if (!mine) return "Questo cliente non ha appuntamenti.";
       const { data } = await db.from("appointments").update({ status: "annullato" })
         .eq("id", id).eq("business_id", businessId).eq("contact_id", mine).eq("status", "confermato").select("title, starts_at, ends_at").maybeSingle();
+      if (data) void notify(businessId, "appuntamenti", { title: "Appuntamento annullato dal cliente", body: `${describeSlot(data)}: ${data.title}`, url: "/agenda" });
       return data ? `Annullato: ${data.title}, ${describeSlot(data)}. Il titolare lo vede in Agenda.` : "Appuntamento non trovato tra quelli di questo cliente.";
     },
   });

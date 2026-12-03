@@ -35,7 +35,8 @@ export async function decideAction(formData: FormData) {
       // l'errore è già salvato nell'azione (status 'failed') e si vede in dashboard
     }
   }
-  revalidatePath("/dashboard");
+  // Anche il contatore nel menu in basso, che sta in tutte le pagine.
+  revalidatePath("/", "layout");
 }
 
 /** Accende o spegne la risposta automatica su WhatsApp. */

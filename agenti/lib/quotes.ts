@@ -1,5 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isInWhatsappWindow } from "@/lib/agent/window";
+import { notifyApprovalLater } from "@/lib/push";
 
 export type QuoteItem = { descrizione: string; quantita: number; prezzo: number }; // prezzo unitario IVA inclusa
 
@@ -103,5 +104,6 @@ export async function proposeSendQuote(businessId: string, quoteId: string, appr
     .select("id")
     .single();
   if (error) throw error;
+  if (!approved) notifyApprovalLater(businessId, `Preventivo n. ${q.number} per ${c.name || c.phone}: lo mando su WhatsApp?`);
   return { ok: true as const, actionId: data.id as string };
 }

@@ -1,5 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isInWhatsappWindow } from "./window";
+import { notifyApprovalLater } from "@/lib/push";
 
 /**
  * Quando un cliente diventa "vinto", prepara la richiesta di recensione da approvare.
@@ -53,5 +54,6 @@ export async function proposeReviewRequest(businessId: string, contactId: string
     .single();
   if (error) throw error;
   await db.from("contacts").update({ review_requested_at: new Date().toISOString() }).eq("id", contact.id);
+  notifyApprovalLater(businessId, `${contact.name || contact.phone} è un cliente contento: chiedo una recensione su Google?`);
   return { ok: true, actionId: data.id };
 }

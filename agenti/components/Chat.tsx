@@ -5,7 +5,7 @@ import { useState } from "react";
 
 type Msg = { role: "user" | "assistant"; text: string };
 
-export default function Chat() {
+export default function Chat({ pieno = false }: { pieno?: boolean }) {
   const router = useRouter();
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
@@ -33,7 +33,7 @@ export default function Chat() {
   }
 
   return (
-    <div className="flex h-[70vh] flex-col rounded-xl border border-neutral-200 dark:border-neutral-800 lg:h-full">
+    <div className={`flex flex-col rounded-xl border border-neutral-200 dark:border-neutral-800 ${pieno ? "h-full min-h-0" : "h-[70vh] lg:h-full"}`}>
       <div className="border-b border-neutral-200 p-3 font-semibold dark:border-neutral-800">Parla con il Manager</div>
       <div className="flex-1 space-y-3 overflow-y-auto p-3 text-sm">
         {messages.length === 0 && (

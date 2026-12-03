@@ -10,7 +10,7 @@ Le chiavi segrete vanno solo nei file `.env.local` o nelle impostazioni di Cooli
 
 1. Su supabase.com crea una **nuova organizzazione con piano Free**, separata da quella di TrustEU, e dentro un nuovo progetto. Regione consigliata: Europa (Francoforte). Costa uguale e risponde più in fretta.
 2. **SQL Editor:** incolla ed esegui, uno alla volta e in ordine, i file in `supabase/migrations/`:
-   `0001_init.sql`, `0002_auto_reply.sql`, `0003_whatsapp_accounts.sql`, `0004_leads.sql`, `0005_agenda.sql`, `0006_preventivi_pagine_crm.sql`, `0007_email_numeri_immagini.sql`, `0008_meta_google.sql`.
+   `0001_init.sql`, `0002_auto_reply.sql`, `0003_whatsapp_accounts.sql`, `0004_leads.sql`, `0005_agenda.sql`, `0006_preventivi_pagine_crm.sql`, `0007_email_numeri_immagini.sql`, `0008_meta_google.sql`, `0009_notifiche.sql`.
    La 0007 crea anche il bucket pubblico `media` nello Storage (per le immagini generate).
 3. **Authentication → URL Configuration**
    - *Site URL*: `http://localhost:3001`. Quando pubblichi diventa il dominio vero.
@@ -108,9 +108,15 @@ Poi `npm run dev` e apri http://localhost:3001.
    (dal tasto «Verifica» o dal giro del mattino) le sue newsletter partono da quell'indirizzo. Se un giorno Brevo
    rifiuta quel mittente, l'email parte comunque dal nostro. Gli indirizzi Gmail, Libero, PEC e simili non si possono usare.
    Tieni d'occhio il piano Brevo: quello gratuito arriva a circa 300 email al giorno.
-7. **Immagini (facoltativo):** crea un account su fal.ai, ricarica qualche euro e metti la chiave in `IMAGE_API_KEY`.
+7. **Notifiche sul telefono:** genera le chiavi una volta sola, dal tuo computer, con `npx web-push generate-vapid-keys`.
+   Su Coolify metti `NEXT_PUBLIC_VAPID_PUBLIC_KEY` (la Public Key), `VAPID_PRIVATE_KEY` (la Private Key) e
+   `VAPID_SUBJECT=mailto:info@clarillo.com`, poi rifai il deploy (la chiave pubblica entra nella build).
+   Non cambiare le chiavi dopo: chi ha già attivato le notifiche dovrebbe riattivarle.
+   I titolari installano Clarillo dal telefono (Android: «Installa»; iPhone: Safari, Condividi, «Aggiungi alla schermata Home»)
+   e attivano le notifiche da Altro, Notifiche. Senza chiavi tutto funziona lo stesso, solo senza notifiche.
+8. **Immagini (facoltativo):** crea un account su fal.ai, ricarica qualche euro e metti la chiave in `IMAGE_API_KEY`.
    Il modello predefinito (`fal-ai/flux/schnell`) costa pochi decimi di centesimo a immagine; noi ne scaliamo 5 crediti.
-8. Il simulatore funziona anche contro il sito online:
+9. Il simulatore funziona anche contro il sito online:
    `npm run simula -- "Ciao" --url https://clarillo.com/api/webhooks/whatsapp`
    Il `WHATSAPP_APP_SECRET` nel tuo `.env.local` deve essere uguale a quello su Coolify.
 

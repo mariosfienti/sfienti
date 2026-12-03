@@ -1,5 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getMetaCredentials, graph, type MetaCredentials } from "@/lib/channels/meta";
+import { notifyApprovalLater } from "@/lib/push";
 
 /**
  * Campagne su Facebook e Instagram (Marketing API), pagate dal titolare sul suo account pubblicitario.
@@ -83,6 +84,7 @@ export async function proposeMetaCampaign(businessId: string, input: { name: str
     .select("id")
     .single();
   if (e2) throw e2;
+  notifyApprovalLater(businessId, `Campagna pronta: ${campaignTitle(input.name, v.daily, v.days)}. Parte solo col tuo ok.`);
   return { ok: true as const, campaignId: c.id as string, actionId: a.id as string };
 }
 

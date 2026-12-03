@@ -4,6 +4,8 @@ import { parseIncoming, sendText, verifySignature } from "@/lib/channels/whatsap
 import { runAgent } from "@/lib/agent/orchestrator";
 import { recordOutgoingWhatsapp } from "@/lib/agent/actions";
 import { getCredentials } from "@/lib/channels/whatsapp-accounts";
+import { notifyApprovalLater } from "@/lib/push";
+import { notify } from "@/lib/push";
 
 export const maxDuration = 120;
 
@@ -36,12 +38,16 @@ export async function POST(request: Request) {
         if (!business) continue;
 
         // Crea il contatto solo se è nuovo: non sovrascrive nome e note scritti dal titolare nel CRM.
-        await db
+        const { data: nuovo } = await db
           .from("contacts")
           .upsert(
             { business_id: business.id, phone: msg.from, name: msg.name, source: "whatsapp" },
             { onConflict: "business_id,phone", ignoreDuplicates: true },
-          );
+          )
+          .select("id");
+        if (nuovo?.length) {
+          void notify(business.id, "contatti", { title: `Nuovo contatto su WhatsApp: ${msg.name ?? "+" + msg.from}`, body: msg.text, url: "/crm", tag: `contatto-${msg.from}` });
+        }
         const { data: contact } = await db
           .from("contacts")
           .select("id")
@@ -92,6 +98,7 @@ export async function POST(request: Request) {
             title: `Rispondi a ${msg.name ?? msg.from}`,
             payload: { to: msg.from, text: reply },
           });
+          notifyApprovalLater(business.id, `${msg.name ?? "+" + msg.from} ti ha scritto: la risposta è pronta.`);
         }
       } catch (e) {
         // TODO: coda con retry (es. Inngest) invece di loggare e basta

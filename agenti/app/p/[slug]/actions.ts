@@ -5,6 +5,7 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { normalizePhone } from "@/lib/phone";
 import { escapeHtml, isEmail, sendEmail } from "@/lib/email";
+import { notify } from "@/lib/push";
 
 export type PageLeadState = { status: "idle" } | { status: "ok" } | { status: "error"; message: string };
 
@@ -48,6 +49,7 @@ export async function submitPageLead(_: PageLeadState, formData: FormData): Prom
   } else {
     await db.from("contacts").insert({ business_id: page.business_id, name, phone, email: email ?? null, notes: nota, source: `pagina:${slug}`, ...consent });
   }
+  await notify(page.business_id, "contatti", { title: `Nuovo contatto dalla pagina «${page.title}»`, body: `${name}, +${phone}${message ? `: ${message}` : ""}`, url: "/crm" });
 
   const { data: b } = await db.from("businesses").select("notify_email").eq("id", page.business_id).single();
   const to = await ownerEmail(page.business_id, b?.notify_email);

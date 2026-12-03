@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/bricolage-grotesque";
 import "./globals.css";
 
@@ -10,6 +10,15 @@ export const metadata: Metadata = {
   description:
     "Clarillo risponde ai clienti della tua attività su WhatsApp in pochi secondi, fissa gli appuntamenti, segna tutto nei contatti e ti ricorda chi richiamare. Per artigiani, studi, saloni e centri estetici. Prima delle cose importanti chiede a te.",
   openGraph: { type: "website", locale: "it_IT", siteName: name },
+  // Aggiunto alla schermata Home dell'iPhone: a tutto schermo, con il nome breve.
+  appleWebApp: { capable: true, title: name, statusBarStyle: "default" },
+  icons: { apple: "/icons/apple-touch-icon.png" },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#1D3FA6",
+  // Contenuti fino ai bordi sui telefoni con la tacca; la barra in basso usa safe-area-inset.
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

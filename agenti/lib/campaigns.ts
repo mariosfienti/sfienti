@@ -3,6 +3,7 @@ import { escapeHtml, isEmail, sendEmail } from "@/lib/email";
 import { markdownToHtml } from "@/lib/markdown";
 import { ownerEmail } from "@/lib/owner";
 import { customSender } from "@/lib/email-domain";
+import { notifyApprovalLater } from "@/lib/push";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://clarillo.com";
 /** Tetto per singola campagna: oltre serve un servizio di invio massivo dedicato. */
@@ -84,6 +85,7 @@ export async function proposeCampaign(opts: { businessId: string; subject: strin
     .select("id")
     .single();
   if (e2) throw e2;
+  notifyApprovalLater(opts.businessId, `Newsletter «${opts.subject}» pronta per ${recipients.length} contatti.`);
   return { campaignId: c.id as string, actionId: a.id as string, recipients: recipients.length };
 }
 

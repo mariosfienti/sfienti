@@ -6,6 +6,7 @@ import { ownerEmail } from "@/lib/owner";
 import { isMondayInRome, sendWeeklyReport } from "@/lib/weekly";
 import { proposeGoogleReviewReplies } from "./google-reviews";
 import { recheckPendingDomains } from "@/lib/email-domain";
+import { notifyApprovalLater } from "@/lib/push";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://clarillo.com";
 
@@ -97,6 +98,7 @@ async function proposeReminders(b: Business, day: string) {
       payload,
     });
     if (error) throw error;
+    notifyApprovalLater(b.id, `Promemoria per ${c.name || c.phone}: l'appuntamento è domani.`);
     await db.from("appointments").update({ reminder_sent_at: new Date().toISOString() }).eq("id", a.id);
     n++;
   }

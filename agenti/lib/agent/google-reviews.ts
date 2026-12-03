@@ -1,6 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { listGoogleReviews, reviewsToAnswer, starsToNumber } from "@/lib/channels/google";
 import { draftPublicReply } from "./social";
+import { notifyApprovalLater } from "@/lib/push";
 
 /** Giro del mattino: per ogni recensione Google nuova prepara la risposta da approvare. */
 export async function proposeGoogleReviewReplies(businessId: string) {
@@ -24,6 +25,7 @@ export async function proposeGoogleReviewReplies(businessId: string) {
       title: `Rispondi alla recensione${stars ? ` da ${stars} stelle` : ""} di ${r.reviewer?.displayName ?? "un cliente"}`,
       payload: { review_id: r.reviewId, text: reply, original: text.slice(0, 500), stars },
     });
+    notifyApprovalLater(businessId, `Recensione Google di ${r.reviewer?.displayName ?? "un cliente"}: la risposta è pronta.`);
     n++;
   }
   return n;

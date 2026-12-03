@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { spendCredits, InsufficientCreditsError } from "@/lib/credits";
 import { WINDOW_MS } from "@/lib/channels/whatsapp";
 import { endOfTodayIso } from "@/lib/dates";
+import { notifyApprovalLater } from "@/lib/push";
 
 const client = new Anthropic();
 const MODEL = process.env.AGENT_MODEL_CUSTOMER ?? "claude-haiku-5-5";
@@ -144,6 +145,7 @@ export async function runFollowUps() {
           payload,
         });
         if (insErr) throw insErr;
+        notifyApprovalLater(business.id, `Ricontatta ${who}: il messaggio è pronto.`);
         summary.proposed++;
       } catch (e) {
         if (e instanceof InsufficientCreditsError) break; // crediti finiti: passa all'attività successiva
