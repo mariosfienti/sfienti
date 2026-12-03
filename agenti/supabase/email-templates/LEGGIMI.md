@@ -12,5 +12,5 @@ Si modificano solo con l'SMTP personalizzato attivo (Brevo, mittente `accesso@cl
 
 Gli altri (Reset password, Reauthentication, notifiche di sicurezza) non servono: Clarillo entra solo con il link, senza password.
 
-Per cambiare grafica o testi: modifica il generatore e rigenera tutti i file insieme, così restano coordinati.
+Per cambiare grafica o testi, modifica tutti e quattro i file allo stesso modo, così restano coordinati.
 L'accesso usa il flusso PKCE: il link funziona solo nel browser da cui è stato chiesto, per questo le email lo dicono.
