@@ -21,7 +21,11 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="it">
-      <body className="font-body">{children}</body>
+      <body className="font-body">
+        {children}
+        {/* Chat di Clarillo: si accende, spegne e configura da clarillo.com, Collegamenti. */}
+        <script src="https://www.clarillo.com/chat.js" data-id="82b59b3dc227" async />
+      </body>
     </html>
   );
 }
