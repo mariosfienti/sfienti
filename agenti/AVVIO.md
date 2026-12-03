@@ -98,9 +98,16 @@ Poi `npm run dev` e apri http://localhost:3001.
    wget -qO- --header="Authorization: Bearer $CRON_SECRET" --post-data="" http://localhost:3000/api/cron/mattino
    ```
    L'email parte solo se su Coolify ci sono `BREVO_API_KEY` e `BREVO_SENDER_EMAIL`.
-   Le stesse chiavi servono per le newsletter: su Brevo verifica il dominio clarillo.com (SPF, DKIM e DMARC),
-   altrimenti le email finiscono in spam. Le newsletter partono da `BREVO_SENDER_EMAIL` con il nome dell'attività,
-   e le risposte arrivano al titolare.
+   Su Brevo autentica il dominio clarillo.com (Senders, Domains: codice, DKIM e DMARC), altrimenti le email finiscono in spam.
+   **Newsletter dei clienti:** autentica su Brevo anche un sottodominio solo per loro, per esempio `posta.clarillo.com`,
+   e metti su Coolify `NEWSLETTER_SENDER_EMAIL=newsletter@posta.clarillo.com`. Così una newsletter finita in spam
+   non rovina la reputazione dei riepiloghi e degli avvisi (che restano su `BREVO_SENDER_EMAIL`). Le newsletter
+   partono con il nome dell'attività e le risposte arrivano al titolare.
+   **Dominio del cliente (facoltativo, lo fa il cliente da Collegamenti):** scrive il suo indirizzo (es. info@salonecarla.it),
+   Clarillo aggiunge il dominio al nostro account Brevo e gli mostra i record DNS da copiare. Quando Brevo li trova
+   (dal tasto «Verifica» o dal giro del mattino) le sue newsletter partono da quell'indirizzo. Se un giorno Brevo
+   rifiuta quel mittente, l'email parte comunque dal nostro. Gli indirizzi Gmail, Libero, PEC e simili non si possono usare.
+   Tieni d'occhio il piano Brevo: quello gratuito arriva a circa 300 email al giorno.
 7. **Immagini (facoltativo):** crea un account su fal.ai, ricarica qualche euro e metti la chiave in `IMAGE_API_KEY`.
    Il modello predefinito (`fal-ai/flux/schnell`) costa pochi decimi di centesimo a immagine; noi ne scaliamo 5 crediti.
 8. Il simulatore funziona anche contro il sito online:

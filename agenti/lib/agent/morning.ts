@@ -5,6 +5,7 @@ import { isInWhatsappWindow } from "./window";
 import { ownerEmail } from "@/lib/owner";
 import { isMondayInRome, sendWeeklyReport } from "@/lib/weekly";
 import { proposeGoogleReviewReplies } from "./google-reviews";
+import { recheckPendingDomains } from "@/lib/email-domain";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://clarillo.com";
 
@@ -26,6 +27,13 @@ export async function runMorning() {
     .select("id, name, notify_email, daily_digest, weekly_report, google_location")
     .neq("plan", "none");
   if (error) throw error;
+
+  // Domini email in attesa: chi ha aggiunto i DNS ma non ha premuto «Verifica» viene collegato lo stesso.
+  try {
+    await recheckPendingDomains();
+  } catch (e) {
+    console.error("domini email", e);
+  }
 
   const today = todayInRome();
   const tomorrow = addDays(today, 1);

@@ -2,6 +2,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { escapeHtml, isEmail, sendEmail } from "@/lib/email";
 import { markdownToHtml } from "@/lib/markdown";
 import { ownerEmail } from "@/lib/owner";
+import { customSender } from "@/lib/email-domain";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://clarillo.com";
 /** Tetto per singola campagna: oltre serve un servizio di invio massivo dedicato. */
@@ -108,6 +109,7 @@ export async function sendCampaign(businessId: string, campaignId: string) {
 
   const { data: b } = await db.from("businesses").select("name, notify_email").eq("id", businessId).single();
   const replyTo = await ownerEmail(businessId, b?.notify_email);
+  const from = (await customSender(businessId)) ?? "newsletter";
   const recipients = await campaignRecipients(businessId, c.stages ?? []);
 
   let sent = 0, failed = 0;
@@ -121,6 +123,7 @@ export async function sendCampaign(businessId: string, campaignId: string) {
           subject: personalize(c.subject, r.name),
           html: campaignHtml({ body: c.body, businessName: b?.name ?? "", unsubscribe: unsub, name: r.name }),
           senderName: b?.name,
+          senderEmail: from,
           replyTo: replyTo ? { email: replyTo, name: b?.name } : undefined,
           headers: { "List-Unsubscribe": `<${oneClickUnsubscribeUrl(r.unsubscribe_token)}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
         });
@@ -148,6 +151,7 @@ export async function sendSingleEmail(businessId: string, payload: { to?: string
   const { data: b } = await db.from("businesses").select("name, notify_email").eq("id", businessId).single();
   const replyTo = await ownerEmail(businessId, b?.notify_email);
   const ok = await sendEmail({
+    senderEmail: (await customSender(businessId)) ?? "newsletter",
     to: payload.to,
     subject: payload.subject || `Messaggio da ${b?.name ?? ""}`,
     html: `<div style="font-family:system-ui,sans-serif;color:#0F1730;max-width:600px;line-height:1.55;font-size:16px">${markdownToHtml(payload.text)}</div>`,
