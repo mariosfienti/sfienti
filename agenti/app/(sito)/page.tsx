@@ -6,6 +6,7 @@ import Nastro from "@/components/sito/Nastro";
 import Giornata from "@/components/sito/Giornata";
 import Calcolatore from "@/components/sito/Calcolatore";
 import Team from "@/components/sito/Team";
+import Robottini from "@/components/sito/Robottini";
 import Interruttore from "@/components/sito/Interruttore";
 import LeadForm from "@/components/sito/LeadForm";
 
@@ -130,6 +131,16 @@ export default function Home() {
           </p>
           <div className="mt-14">
             <Team />
+          </div>
+        </div>
+        <div id="al-lavoro" className={`${fascia} relative scroll-mt-16 border-t border-white/10 py-24`}>
+          <h2 className={`${h2Scuro} max-w-3xl`}>Guarda il team al lavoro</h2>
+          <p className="mt-4 max-w-2xl text-[1.15rem] leading-relaxed text-white/70">
+            Ogni robottino è un agente, nella sua area. Segui chi passa il lavoro a chi, dal primo messaggio del
+            cliente fino al tuo «sì, fallo». Scegli una storia.
+          </p>
+          <div className="mt-10">
+            <Robottini />
           </div>
         </div>
         <div className={`${fascia} relative border-t border-white/10 py-24`}>
