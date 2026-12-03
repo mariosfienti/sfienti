@@ -202,7 +202,7 @@ export default function Team() {
           </motion.div>
         </AnimatePresence>
         <p className="mt-6 border-t border-white/10 pt-5 text-white/60">
-          In arrivo: risposte su Instagram e Messenger, appuntamenti in agenda e campagne pubblicitarie, sempre con il
+          In arrivo: risposte su Instagram e Messenger, pubblicazione dei post e campagne pubblicitarie, sempre con il
           tuo ok prima di spendere.
         </p>
       </div>

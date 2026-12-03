@@ -10,7 +10,8 @@ Le chiavi segrete vanno solo nei file `.env.local` o nelle impostazioni di Cooli
 
 1. Su supabase.com crea una **nuova organizzazione con piano Free**, separata da quella di TrustEU, e dentro un nuovo progetto. Regione consigliata: Europa (Francoforte). Costa uguale e risponde più in fretta.
 2. **SQL Editor:** incolla ed esegui, uno alla volta e in ordine, i file in `supabase/migrations/`:
-   `0001_init.sql`, `0002_auto_reply.sql`, `0003_whatsapp_accounts.sql`, `0004_leads.sql`, `0005_agenda.sql`, `0006_preventivi_pagine_crm.sql`.
+   `0001_init.sql`, `0002_auto_reply.sql`, `0003_whatsapp_accounts.sql`, `0004_leads.sql`, `0005_agenda.sql`, `0006_preventivi_pagine_crm.sql`, `0007_email_numeri_immagini.sql`.
+   La 0007 crea anche il bucket pubblico `media` nello Storage (per le immagini generate).
 3. **Authentication → URL Configuration**
    - *Site URL*: `http://localhost:3001`. Quando pubblichi diventa il dominio vero.
    - *Redirect URLs*: aggiungi `http://localhost:3001/auth/callback` e `https://<tuo-dominio>/auth/callback`.
@@ -92,12 +93,17 @@ Poi `npm run dev` e apri http://localhost:3001.
    ```
    wget -qO- --header="Authorization: Bearer $CRON_SECRET" --post-data="" http://localhost:3000/api/cron/follow-ups
    ```
-6. **Giro del mattino** (promemoria degli appuntamenti ed email di riepilogo), alle `40 8 * * *`:
+6. **Giro del mattino** (promemoria degli appuntamenti, email di riepilogo e, il lunedì, il report settimanale con i numeri), alle `40 8 * * *`:
    ```
    wget -qO- --header="Authorization: Bearer $CRON_SECRET" --post-data="" http://localhost:3000/api/cron/mattino
    ```
    L'email parte solo se su Coolify ci sono `BREVO_API_KEY` e `BREVO_SENDER_EMAIL`.
-7. Il simulatore funziona anche contro il sito online:
+   Le stesse chiavi servono per le newsletter: su Brevo verifica il dominio clarillo.com (SPF, DKIM e DMARC),
+   altrimenti le email finiscono in spam. Le newsletter partono da `BREVO_SENDER_EMAIL` con il nome dell'attività,
+   e le risposte arrivano al titolare.
+7. **Immagini (facoltativo):** crea un account su fal.ai, ricarica qualche euro e metti la chiave in `IMAGE_API_KEY`.
+   Il modello predefinito (`fal-ai/flux/schnell`) costa pochi decimi di centesimo a immagine; noi ne scaliamo 5 crediti.
+8. Il simulatore funziona anche contro il sito online:
    `npm run simula -- "Ciao" --url https://clarillo.com/api/webhooks/whatsapp`
    Il `WHATSAPP_APP_SECRET` nel tuo `.env.local` deve essere uguale a quello su Coolify.
 
@@ -130,6 +136,9 @@ Il sito pubblico e l'app sono la stessa applicazione: la home è la pagina di pr
 - [ ] Una landing page pubblicata da **Pagine** riceve un contatto dal modulo, che compare in Contatti.
 - [ ] **Contatti → Importa da Excel** con un CSV di prova.
 - [ ] Con il link recensioni nel Profilo, segnare un contatto come "Vinto" crea l'azione "Chiedi una recensione".
+- [ ] **Newsletter:** segna il consenso su un contatto con la tua email, prepara una newsletter e inviala: arriva, e il link in fondo ti disiscrive.
+- [ ] **Numeri** mostra i conteggi; chiedi al Manager "come sta andando questo mese?".
+- [ ] Con `IMAGE_API_KEY`, **Contenuti → Crea immagine** salva un'immagine e scala 5 crediti.
 
 Se qualcosa non va, copia l'errore che vedi (pagina o log di Coolify) e mandamelo.
 

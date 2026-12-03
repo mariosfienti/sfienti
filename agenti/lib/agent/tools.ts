@@ -7,6 +7,10 @@ import { proposeReviewRequest } from "./reviews";
 import { cleanItems, createQuote, euro, proposeSendQuote, quoteUrl, totals } from "@/lib/quotes";
 import { createPage, pageUrl } from "@/lib/pages";
 import { coerce, fieldKey, readFields } from "@/lib/crm-fields";
+import { proposeCampaign } from "@/lib/campaigns";
+import { buildReport, reportRows } from "@/lib/stats";
+import { generateImage, ImagesNotConfiguredError } from "@/lib/images";
+import { InsufficientCreditsError } from "@/lib/credits";
 
 /**
  * Strumenti dell'agente. Regola d'oro: gli strumenti che LEGGONO o scrivono nel CRM
@@ -105,11 +109,16 @@ export function buildTools(businessId: string) {
       title: z.string(),
       text: z.string(),
       scheduled_at: z.string().optional(),
+      media_id: z.string().uuid().optional().describe("Id di un'immagine creata con generate_image da allegare"),
     }),
-    run: async ({ kind, channel, title, text, scheduled_at }) => {
+    run: async ({ kind, channel, title, text, scheduled_at, media_id }) => {
+      if (media_id) {
+        const { data: m } = await db.from("media").select("id").eq("id", media_id).eq("business_id", businessId).maybeSingle();
+        if (!m) return "Immagine non trovata: controlla l'id.";
+      }
       const { data, error } = await db
         .from("content_items")
-        .insert({ business_id: businessId, kind, channel, body: { title, text }, scheduled_at })
+        .insert({ business_id: businessId, kind, channel, body: { title, text }, scheduled_at, media_id: media_id ?? null })
         .select("id")
         .single();
       if (error) throw error;
@@ -130,6 +139,7 @@ export function buildTools(businessId: string) {
       payload: z
         .object({
           to: z.string().optional().describe("Telefono o email del destinatario"),
+          subject: z.string().optional().describe("Oggetto, solo per send_email"),
           text: z.string().optional(),
           content_id: z.string().optional(),
           daily_budget_eur: z.number().optional(),
@@ -317,10 +327,63 @@ export function buildTools(businessId: string) {
     },
   });
 
+  // ───────────── Analista ─────────────
+  const getStats = betaZodTool({
+    name: "get_stats",
+    description:
+      "Numeri dell'attività negli ultimi N giorni confrontati con i N precedenti: contatti, clienti che hanno scritto, " +
+      "preventivi fatti e accettati (con il valore), appuntamenti, provenienza dei contatti, fasi del CRM e consigli già calcolati.",
+    inputSchema: z.object({ days: z.number().int().min(1).max(365).default(30) }),
+    run: async ({ days }) => {
+      const r = await buildReport(businessId, days);
+      return JSON.stringify({ giorni: days, righe: reportRows(r), valore_accettato_eur: r.current.valoreAccettato, da_landing: r.current.daPagine, ...r.snapshot, consigli: r.consigli });
+    },
+  });
+
+  // ───────────── Newsletter ─────────────
+  const createNewsletter = betaZodTool({
+    name: "create_newsletter",
+    description:
+      "Prepara una newsletter via email per i contatti che hanno dato il consenso e la mette tra le azioni da approvare. " +
+      "Il testo è markdown semplice; {nome} diventa il nome del cliente. Il link per disiscriversi lo aggiunge il sistema.",
+    inputSchema: z.object({
+      subject: z.string().min(3).max(150),
+      body: z.string().min(20).max(15000),
+      stages: z.array(z.enum(["nuovo", "contattato", "preventivo", "vinto", "perso"])).optional().describe("Solo contatti in queste fasi; vuoto = tutti"),
+    }),
+    run: async ({ subject, body, stages }) => {
+      const r = await proposeCampaign({ businessId, subject, body, stages, createdBy: "email_marketing" });
+      if (!r.recipients)
+        return `Bozza salvata (${r.campaignId}), ma nessun contatto ha ancora dato il consenso alle email: il titolare lo segna nella scheda contatto, oppure arriva dal modulo delle landing page.`;
+      return `Newsletter pronta per ${r.recipients} contatti, in attesa dell'ok del titolare (pagina Newsletter o Dashboard).`;
+    },
+  });
+
+  // ───────────── Immagini ─────────────
+  const generateImageTool = betaZodTool({
+    name: "generate_image",
+    description:
+      "Crea un'immagine con l'IA per un post o un annuncio (costa 5 crediti). Descrivi la scena in modo concreto, " +
+      "senza testo scritto nell'immagine. Non usarla per far sembrare reali lavori o prodotti che l'attività non ha.",
+    inputSchema: z.object({
+      prompt: z.string().min(5).max(1500).describe("Descrizione della scena, meglio in inglese"),
+      format: z.enum(["quadrato", "verticale", "orizzontale"]).default("quadrato"),
+    }),
+    run: async ({ prompt, format }) => {
+      try {
+        const img = await generateImage(businessId, prompt, format);
+        return `Immagine creata (id ${img.id}): ${img.url}. La trovi in Contenuti; allegala a una bozza con save_draft → media_id.`;
+      } catch (e) {
+        if (e instanceof ImagesNotConfiguredError || e instanceof InsufficientCreditsError) return e.message;
+        throw e;
+      }
+    },
+  });
+
   return {
     /** Tutti gli strumenti: per la chat tra titolare e Manager. */
     manager: [getBusinessProfile, searchContacts, upsertContact, saveDraft, proposeAction, listAgenda, book("manager"), cancelAppointment, requestReview,
-      createQuoteTool, createPageTool, addCrmField],
+      createQuoteTool, createPageTool, addCrmField, getStats, createNewsletter, generateImageTool],
     /** Strumenti ridotti per chi risponde ai clienti finali. */
     customer: [getBusinessProfile, upsertContact, proposeAction, busySlots, book("whatsapp_reply")],
   };

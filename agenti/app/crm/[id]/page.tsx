@@ -80,6 +80,14 @@ export default async function ContactPage({ params }: { params: Promise<{ id: st
                 </label>
               );
             })}
+            {c.unsubscribed_at ? (
+              <p className="text-neutral-500">Si è disiscritto dalle newsletter il {formatDate(c.unsubscribed_at)}.</p>
+            ) : (
+              <label className="flex items-start gap-2">
+                <input type="checkbox" name="marketing_consent" defaultChecked={!!c.marketing_consent} className="mt-1" />
+                <span>Ha dato il consenso a ricevere newsletter{c.marketing_consent_at ? ` (dal ${formatDate(c.marketing_consent_at)})` : ""}</span>
+              </label>
+            )}
             <label className="block">
               Note
               <textarea name="notes" rows={5} defaultValue={c.notes ?? ""} className={input} />

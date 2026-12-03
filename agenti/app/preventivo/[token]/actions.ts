@@ -1,5 +1,6 @@
 "use server";
 
+import { ownerEmail } from "@/lib/owner";
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { escapeHtml, sendEmail } from "@/lib/email";
@@ -23,11 +24,7 @@ export async function acceptQuote(formData: FormData) {
   // Avvisa subito il titolare
   const c = q.contacts as unknown as { name: string | null; phone: string | null } | null;
   const { data: b } = await db.from("businesses").select("name, notify_email").eq("id", q.business_id).single();
-  let to = b?.notify_email as string | null;
-  if (!to) {
-    const { data: owner } = await db.from("business_members").select("user_id").eq("business_id", q.business_id).eq("role", "owner").limit(1).maybeSingle();
-    if (owner) to = (await db.auth.admin.getUserById(owner.user_id)).data.user?.email ?? null;
-  }
+  const to = await ownerEmail(q.business_id, b?.notify_email);
   if (to) {
     const chi = escapeHtml(c?.name || (c?.phone ? `+${c.phone}` : "Un cliente"));
     await sendEmail({

@@ -2,23 +2,27 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { addDays, endOfTodayIso, formatRome, romeToIso, todayInRome, todayLongInRome } from "@/lib/dates";
 import { escapeHtml, sendEmail } from "@/lib/email";
 import { isInWhatsappWindow } from "./window";
+import { ownerEmail } from "@/lib/owner";
+import { isMondayInRome, sendWeeklyReport } from "@/lib/weekly";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://clarillo.com";
 
-type Business = { id: string; name: string; notify_email: string | null; daily_digest: boolean };
+type Business = { id: string; name: string; notify_email: string | null; daily_digest: boolean; weekly_report: boolean };
 
 /**
  * Giro del mattino, una volta al giorno dopo i follow-up:
  * 1. per gli appuntamenti di domani prepara il promemoria al cliente (da approvare);
- * 2. manda al titolare l'email con la giornata: appuntamenti, cose da approvare, ricontatti, contatti nuovi.
+ * 2. manda al titolare l'email con la giornata: appuntamenti, cose da approvare, ricontatti, contatti nuovi;
+ * 3. il lunedì, il report della settimana con i numeri e tre consigli (Analista).
  */
 export async function runMorning() {
   const db = createAdminClient();
-  const summary = { businesses: 0, reminders: 0, emails: 0, errors: 0 };
+  const summary = { businesses: 0, reminders: 0, emails: 0, weekly: 0, errors: 0 };
+  const monday = isMondayInRome();
 
   const { data: businesses, error } = await db
     .from("businesses")
-    .select("id, name, notify_email, daily_digest")
+    .select("id, name, notify_email, daily_digest, weekly_report")
     .neq("plan", "none");
   if (error) throw error;
 
@@ -30,6 +34,7 @@ export async function runMorning() {
     try {
       summary.reminders += await proposeReminders(b, tomorrow);
       if (b.daily_digest && (await sendDigest(b, today))) summary.emails++;
+      if (monday && b.weekly_report && (await sendWeeklyReport(b))) summary.weekly++;
     } catch (e) {
       summary.errors++;
       console.error("mattino", b.id, e);
@@ -81,21 +86,6 @@ async function proposeReminders(b: Business, day: string) {
   return n;
 }
 
-async function recipient(b: Business) {
-  if (b.notify_email) return b.notify_email;
-  const db = createAdminClient();
-  const { data: owner } = await db
-    .from("business_members")
-    .select("user_id")
-    .eq("business_id", b.id)
-    .eq("role", "owner")
-    .limit(1)
-    .maybeSingle();
-  if (!owner) return null;
-  const { data } = await db.auth.admin.getUserById(owner.user_id);
-  return data.user?.email ?? null;
-}
-
 async function sendDigest(b: Business, today: string) {
   const db = createAdminClient();
   const [appts, pending, due, fresh] = await Promise.all([
@@ -111,7 +101,7 @@ async function sendDigest(b: Business, today: string) {
   const A = appts.data ?? [], P = pending.data ?? [], D = due.data ?? [], F = fresh.data ?? [];
   if (!A.length && !P.length && !D.length && !F.length) return false; // giornata vuota: niente email inutili
 
-  const to = await recipient(b);
+  const to = await ownerEmail(b.id, b.notify_email);
   if (!to) return false;
 
   const blocco = (titolo: string, righe: string[]) =>

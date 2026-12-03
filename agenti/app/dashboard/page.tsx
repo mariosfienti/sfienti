@@ -87,7 +87,9 @@ export default async function Dashboard() {
             <li key={a.id} className="rounded-xl border border-neutral-200 p-4 dark:border-neutral-800">
               <div className="text-xs uppercase text-neutral-500">{a.agent} · {a.type}</div>
               <div className="mt-1 font-medium">{a.title}</div>
-              {a.payload?.text && <p className="mt-2 whitespace-pre-wrap text-sm text-neutral-600 dark:text-neutral-400">{a.payload.text}</p>}
+              {a.type === "send_email" && a.payload?.subject && <p className="mt-1 text-sm">Oggetto: {a.payload.subject}{a.payload.to ? ` · a ${a.payload.to}` : ""}</p>}
+              {a.payload?.text && <p className="mt-2 line-clamp-6 whitespace-pre-wrap text-sm text-neutral-600 dark:text-neutral-400">{a.payload.text}</p>}
+              {a.payload?.campaign_id && <a href={`/email/${a.payload.campaign_id}`} className="mt-1 inline-block text-sm underline">Apri l&apos;anteprima e modifica</a>}
               {a.status === "failed" ? (
                 <p className="mt-2 text-sm text-red-600">Non riuscita: {a.result?.error}</p>
               ) : (

@@ -6,12 +6,15 @@ const links = [
   { href: "/agenda", label: "Agenda" },
   { href: "/preventivi", label: "Preventivi" },
   { href: "/pagine", label: "Pagine" },
+  { href: "/contenuti", label: "Contenuti" },
+  { href: "/email", label: "Newsletter" },
+  { href: "/numeri", label: "Numeri" },
   { href: "/profilo", label: "Profilo" },
 ];
 
 export default function Nav({ current }: { current: string }) {
   return (
-    <nav className="mx-auto flex max-w-6xl gap-4 px-4 pt-6 text-sm">
+    <nav className="mx-auto flex max-w-6xl gap-4 overflow-x-auto whitespace-nowrap px-4 pt-6 text-sm">
       {links.map((l) => (
         <Link
           key={l.href}

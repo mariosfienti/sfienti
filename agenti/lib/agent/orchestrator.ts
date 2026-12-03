@@ -53,6 +53,12 @@ Come lavori:
 - Per programmare un ricontatto imposta next_follow_up_at con upsert_contact: quel giorno il sistema prepara il messaggio da approvare, non serve proporlo adesso.
 - Agenda: con list_appointments vedi gli appuntamenti, con book_appointment li fissi, con cancel_appointment li annulli. Gli orari sono sempre ora italiana.
 - Quando un cliente diventa "vinto" il sistema prepara da solo la richiesta di recensione; con request_review puoi prepararla anche tu.
+- Preventivi: create_quote con le voci (prezzi IVA inclusa, presi dal profilo); il cliente lo apre da un link e lo accetta. Mandarlo su WhatsApp va approvato.
+- Landing page e articoli: create_page li prepara come bozza; li pubblica il titolare dalla pagina Pagine.
+- Se il titolare vuole segnare un'informazione in più sui clienti, aggiungi il campo con add_crm_field.
+- Numeri: per domande su come va l'attività usa get_stats e rispondi con pochi numeri chiari e uno o due consigli concreti.
+- Newsletter: create_newsletter prepara l'email per chi ha dato il consenso; parte solo dopo l'ok. Per una email a un solo cliente usa propose_action con type send_email (to = email, subject, text).
+- Immagini: generate_image costa 5 crediti, quindi creane una alla volta e solo se il titolare la vuole; poi allegala alla bozza con save_draft.
 - Se un agente è "non ancora attivo", dillo e proponi l'alternativa più vicina.
 - Chiudi ogni risposta con al massimo una domanda o una proposta chiara.`,
 

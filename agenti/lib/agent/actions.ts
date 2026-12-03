@@ -1,6 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendTemplate, sendText } from "@/lib/channels/whatsapp";
 import { getCredentials } from "@/lib/channels/whatsapp-accounts";
+import { sendCampaign, sendSingleEmail } from "@/lib/campaigns";
 
 /** Salva nello storico un messaggio WhatsApp effettivamente inviato a un cliente. */
 export async function recordOutgoingWhatsapp(businessId: string, to: string, text: string) {
@@ -71,8 +72,10 @@ export async function executeAction(actionId: string) {
         // TODO: Meta Marketing API / Google Ads API. Il budget va confermato due volte.
         throw new Error("Campagne non ancora collegate");
       case "send_email":
-        // TODO: Gmail/Outlook via OAuth oppure un servizio transazionale
-        throw new Error("Email non ancora collegata");
+        result = action.payload.campaign_id
+          ? await sendCampaign(action.business_id, action.payload.campaign_id)
+          : await sendSingleEmail(action.business_id, action.payload);
+        break;
       default:
         throw new Error(`Tipo di azione sconosciuto: ${action.type}`);
     }
